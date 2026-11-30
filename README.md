@@ -36,6 +36,9 @@ Necesitas Python 3.10+ y `openpyxl` (`python -m pip install openpyxl`).
 
 En este modo los datos se guardan junto al código (carpetas `data/`, `backups/`, `exports/`).
 
+## Licencia
+[MIT](LICENSE): libre y gratuita.
+
 ## Crear los instaladores
 ```
 python -m pip install -r packaging/requirements.txt
