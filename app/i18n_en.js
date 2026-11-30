@@ -128,7 +128,7 @@ window.I18N_EN = {
     'Elige el idioma de la app. Se recarga la página.': 'Choose the app language. The page reloads.',
     '7 estrellas': '7 stars', 'Ya usas': 'You already use', 'ya los tienes': 'already owned',
     'Escala de estrellas': 'Star scale', 'Estrellas y leyenda': 'Stars and legend',
-    'Ver en grande': 'View large', 'Ver portada': 'View cover', 'Arrastra aquí una imagen': 'Drop an image here',
+    'Cerrar': 'Close', 'Ver en grande': 'View large', 'Ver portada': 'View cover', 'Arrastra aquí una imagen': 'Drop an image here',
     'Cambiar portada': 'Change cover', '⇧ Subir portada': '⇧ Upload cover', 'Portada añadida. Pulsa Guardar.': 'Cover added. Press Save.',
     'Elige una imagen (JPG, PNG, WEBP o GIF)': 'Choose an image (JPG, PNG, WEBP or GIF)',
     'Formato de imagen no válido (usa JPG, PNG, WEBP o GIF).': 'Not a valid image (use JPG, PNG, WEBP or GIF).',

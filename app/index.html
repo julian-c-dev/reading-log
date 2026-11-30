@@ -138,11 +138,17 @@ button { white-space: nowrap; }
 .coverbox.drag { outline: 2px dashed var(--accent); outline-offset: 4px; }
 .coverdrop { width: 96px; height: 140px; border: 1px dashed var(--border); border-radius: 4px; display: grid; place-items: center;
   text-align: center; font-size: 11px; color: var(--muted); padding: 6px; }
-dialog.zoom { width: auto; max-width: 92vw; background: transparent; border: none; text-align: center; cursor: zoom-out; }
+dialog.zoom { width: auto; max-width: 92vw; background: transparent; border: none; text-align: center; cursor: zoom-out; overflow: visible; }
+.zoomclose { position: fixed; top: 16px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: none;
+  background: rgba(255,255,255,.15); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.zoomclose:hover { background: rgba(255,255,255,.3); }
+dialog.zoom img:not([src]) { width: 300px; height: 450px; background: rgba(255,255,255,.08); }
 dialog.zoom::backdrop { background: rgba(0,0,0,.8); }
 dialog.zoom img { max-height: 82vh; max-width: 88vw; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); display: block; margin: 0 auto; }
 #zoomCap { color: #fff; margin-top: 10px; font-size: 14px; }
-.thumb { width: 22px; height: 32px; object-fit: cover; border-radius: 2px; vertical-align: middle; margin-right: 8px; background: var(--border); }
+.tcell { display: flex; align-items: flex-start; gap: 10px; }
+.thumb { width: 22px; height: 32px; object-fit: cover; border-radius: 2px; flex: none; display: block; background: var(--border); }
+.thumb.none { background: var(--surface-2); border: 1px dashed var(--border); box-sizing: border-box; }
 .recent .cv { width: 26px; height: 38px; object-fit: cover; border-radius: 2px; flex: none; background: var(--border); }
 @media (max-width: 600px) { .bookgrid { grid-template-columns: 1fr; } }
 .recent { list-style: none; margin: 0; padding: 0; }
@@ -458,7 +464,7 @@ dialog.zoom img { max-height: 82vh; max-width: 88vw; border-radius: 6px; box-sha
 </dialog>
 
 <input type="file" id="coverFile" accept="image/*" hidden>
-<dialog id="zoomDlg" class="zoom"><img id="zoomImg" alt=""><div id="zoomCap"></div></dialog>
+<dialog id="zoomDlg" class="zoom"><button type="button" class="zoomclose" title="Cerrar">✕</button><img id="zoomImg" alt=""><div id="zoomCap"></div></dialog>
 
 <dialog id="trDlg">
   <form method="dialog" id="trForm">
@@ -788,7 +794,9 @@ function sortList(list) {
 function bookRow(b, cols = COLS) {
   const cell = {
     year: `<td class="n">${b.year ? `<span class="f" data-f="year" data-v="${b.year}" title="${esc(b.date_read || '')}">${b.year}</span>` : '<span style="color:var(--muted)">—</span>'}</td>`,
-    title: `<td class="title">${b.cover ? `<img class="thumb" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" data-zoom="${esc(b.cover)}" title="Ver portada" onerror="this.remove()">` : ''}${esc(b.title)} ${(b.type || 'BOOK') === 'COMIC' ? '<span class="pill comic">Cómic</span>' : ''}</td>`,
+    title: `<td class="title"><div class="tcell">${b.cover
+      ? `<img class="thumb" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" data-zoom="${esc(b.cover)}" title="Ver portada" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'thumb none'}))">`
+      : '<span class="thumb none"></span>'}<span>${esc(b.title)} ${(b.type || 'BOOK') === 'COMIC' ? '<span class="pill comic">Cómic</span>' : ''}</span></div></td>`,
     author: `<td><span class="f" data-f="author" data-v="${esc(b.author)}">${esc(b.author)}</span></td>`,
     rating: `<td>${starsHtml(rating(b))}</td>`,
     form: `<td>${b.form ? `<span class="f" data-f="form" data-v="${esc(b.form)}">${esc(b.form)}</span>` : ''}</td>`,
@@ -1166,12 +1174,17 @@ document.addEventListener('paste', e => {
 
 // --- click a cover to see it large
 function zoomCover(id, caption = '') {
-  $('#zoomImg').src = coverUrl(id, 'L');
+  const img = $('#zoomImg');
+  img.removeAttribute('src');               // never show the previous cover
+  img.dataset.id = id;
+  img.src = coverUrl(id, 'M');              // already on this computer: shows at once
+  const big = new Image();                  // the large one replaces it when it arrives
+  big.onload = () => { if (img.dataset.id === id) img.src = big.src; };
+  big.src = coverUrl(id, 'L');
   $('#zoomCap').textContent = caption;
   $('#zoomDlg').showModal();
 }
 $('#zoomDlg').addEventListener('click', () => $('#zoomDlg').close());
-$('#zoomImg').addEventListener('error', () => { const i = $('#zoomImg'); if (!i.src.includes('-M.jpg')) i.src = i.src.replace('-L.jpg', '-M.jpg'); });
 document.addEventListener('click', e => {
   const z = e.target.closest('[data-zoom]');
   if (!z) return;
