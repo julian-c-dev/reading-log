@@ -1,8 +1,17 @@
-# 📚 Libros Leídos
+# 📚 Libros Leídos · Reading Log
 
 Guarda los libros que has leído y mira tus estadísticas: filtros por año, autor, género, estrellas…,
 gráficos, lista de "por leer", importar y exportar Excel/CSV y copias de seguridad automáticas.
-Funciona en **Windows, macOS y Linux**. Todo se queda en tu ordenador: no hay cuentas ni nada se envía a internet.
+Funciona en **Windows, macOS y Linux**, en **español e inglés**. Todo se queda en tu ordenador: no hay cuentas.
+
+- **Busca los libros en Open Library** al añadirlos (autor, ISBN, año de publicación y portada) y puede completar toda tu biblioteca de una vez.
+- **Goodreads y StoryGraph:** importa sus exportaciones y exporta en formato Goodreads (lo aceptan Goodreads, StoryGraph y Hardcover).
+- **Hardcover:** conexión directa con tu cuenta (traer y enviar libros).
+- Escala de 5 a 10 estrellas, fecha de lectura opcional, backups en Google Drive / OneDrive / Dropbox / USB.
+
+*Keep track of the books you have read, with statistics and charts, Excel/CSV import and export, Goodreads/StoryGraph
+files, a direct Hardcover connection and Open Library lookups. Windows, macOS and Linux; Spanish and English
+(Settings → App language). Everything stays on your computer.*
 
 ## Descargar e instalar
 

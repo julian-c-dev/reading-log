@@ -52,6 +52,7 @@ def pyinstaller():
            "--name", NAME, "--windowed", "--noconfirm", "--clean", "--onedir",
            "--icon", icon,
            "--add-data", f"{os.path.join(APP, 'index.html')}{sep}.",
+           "--add-data", f"{os.path.join(APP, 'i18n_en.js')}{sep}.",
            "--add-data", f"{os.path.join(APP, 'icon.ico')}{sep}.",
            "--add-data", f"{os.path.join(APP, 'icon.png')}{sep}.",
            "--hidden-import", "openpyxl", "--hidden-import", "tkinter", "--hidden-import", "tkinter.filedialog",

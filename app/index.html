@@ -120,6 +120,21 @@ button { white-space: nowrap; }
 .lg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-2); }
 .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 .welcome p { margin: 0 0 8px; }
+.olsearch { display: flex; gap: 8px; margin-bottom: 8px; }
+.olsearch input { flex: 1; }
+.olresults { display: grid; gap: 6px; max-height: 260px; overflow: auto; margin-bottom: 10px; }
+.olresults:empty { display: none; }
+.olres { display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px; background: var(--surface-2); border-color: var(--border); white-space: normal; }
+.olres:hover { border-color: var(--accent); }
+.olres img, .olres .nocover { width: 34px; height: 50px; object-fit: cover; border-radius: 3px; flex: none; background: var(--border); }
+.olres small { color: var(--text-2); }
+.bookgrid { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+.coverbox:empty { display: none; }
+.coverbox img { width: 96px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); display: block; }
+.coverbox button { font-size: 12px; margin-top: 4px; }
+.thumb { width: 22px; height: 32px; object-fit: cover; border-radius: 2px; vertical-align: middle; margin-right: 8px; background: var(--border); }
+.recent .cv { width: 26px; height: 38px; object-fit: cover; border-radius: 2px; flex: none; background: var(--border); }
+@media (max-width: 600px) { .bookgrid { grid-template-columns: 1fr; } }
 .recent { list-style: none; margin: 0; padding: 0; }
 .recent li { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--border); }
 .recent li:last-child { border-bottom: none; }
@@ -281,6 +296,11 @@ button { white-space: nowrap; }
   <section class="tab" id="tab-settings">
     <div class="grid2">
       <div class="card">
+        <h2>Idioma de la app</h2>
+        <p class="hint">Elige el idioma de la app. Se recarga la página.</p>
+        <select id="langSel"><option value="es">Español</option><option value="en">English</option></select>
+      </div>
+      <div class="card">
         <h2>Backups en Excel</h2>
         <p class="hint">La app guarda sola una copia completa en Excel cada cierto tiempo (al abrirla y cada hora comprueba si toca). Se guardan las 30 últimas en la carpeta <code>backups</code> y en cada carpeta de copia de abajo.</p>
         <div class="kv">
@@ -330,6 +350,12 @@ button { white-space: nowrap; }
             <div id="hcProgress" class="hint"></div>
           </div>
         </div>
+      </div>
+      <div class="card">
+        <h2>Datos de los libros (Open Library)</h2>
+        <p class="hint">Busca cada libro en <b>Open Library</b> (una base de datos de libros gratuita) y añade el ISBN, el año de publicación y la portada a los que no los tengan. No cambia nada de lo que ya hayas escrito. Solo añade los que coinciden bien por título y autor.</p>
+        <div class="actions" style="justify-content:flex-start"><button id="olEnrich">Completar mi biblioteca</button></div>
+        <div id="olProgress" class="hint"></div>
       </div>
       <div class="card">
         <h2>Importar y exportar</h2>
@@ -389,16 +415,28 @@ button { white-space: nowrap; }
 <dialog id="bookDlg">
   <form method="dialog" id="bookForm">
     <h3 id="bookTitle">Libro</h3>
+    <div class="olsearch">
+      <input type="search" id="olQ" placeholder="🔍 Buscar el libro en internet: título, autor o ISBN" autocomplete="off">
+      <button type="button" id="olGo">Buscar</button>
+    </div>
+    <div id="olResults" class="olresults"></div>
+    <div class="bookgrid">
+    <div class="coverbox" id="coverBox"></div>
     <div class="fields">
       <label class="wide">Título<input name="title" required></label>
       <label class="wide">Autor<input name="author" list="dlAuthors"></label>
       <label>Año leído<input name="year" type="number" min="1900" max="2200"></label>
+      <label>Fecha leído (opcional)<input name="date_read" type="date"></label>
       <label>Estrellas<select name="rating" id="ratingSel"></select></label>
       <label>Idioma<input name="language" list="dlLangs"></label>
       <label>Tipo<select name="type"><option value="BOOK">Libro</option><option value="COMIC">Cómic</option></select></label>
       <label>Forma<input name="form" list="dlForms" placeholder="Novela, Ensayo…"></label>
       <label class="wide">Género (separa con comas)<input name="genre" list="dlGenres"></label>
+      <label>ISBN<input name="isbn" inputmode="numeric"></label>
+      <label>Año de publicación<input name="pub_year" type="number" min="-3000" max="2200"></label>
+      <input type="hidden" name="cover">
       <label class="wide">Notas<textarea name="notes" rows="2"></textarea></label>
+    </div>
     </div>
     <div class="actions">
       <button type="button" class="danger" id="bookDel">Borrar</button>
@@ -470,8 +508,55 @@ button { white-space: nowrap; }
 <datalist id="dlAuthors"></datalist><datalist id="dlLangs"></datalist><datalist id="dlForms"></datalist><datalist id="dlGenres"></datalist>
 <div class="toast" id="toast"></div>
 
+<script src="/i18n_en.js"></script>
 <script>
 'use strict';
+// ---------- language (Spanish page, English via i18n_en.js) ----------
+let LANG_UI = (() => { try { return localStorage.getItem('lang') || ''; } catch (e) { return ''; } })()
+  || ((navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en');
+function tr(s) {
+  if (LANG_UI !== 'en' || s == null || !window.I18N_EN) return s;
+  const str = String(s), t0 = str.trim();
+  if (!t0) return str;
+  const E = window.I18N_EN, t = t0.replace(/\s+/g, ' ');
+  let out = E.exact[t];
+  if (out === undefined) for (const [rx, rep] of E.patterns) { if (rx.test(t)) { out = t.replace(rx, rep); break; } }
+  if (out === undefined || out === t) return str;
+  const i = str.indexOf(t0);
+  return str.slice(0, i) + out + str.slice(i + t0.length);
+}
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE']);
+function trNode(root) {
+  if (LANG_UI !== 'en' || !root) return;
+  if (root.nodeType === 3) {
+    if (root.parentElement && !SKIP_TAGS.has(root.parentElement.tagName)) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; }
+    return;
+  }
+  if (root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n = root;
+  do {
+    if (n.nodeType === 3) {
+      if (n.parentElement && !SKIP_TAGS.has(n.parentElement.tagName)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+    } else {
+      for (const a of ['placeholder', 'title']) { const v = n.getAttribute(a); if (v) { const x = tr(v); if (x !== v) n.setAttribute(a, x); } }
+    }
+  } while ((n = w.nextNode()));
+}
+if (LANG_UI === 'en') {
+  document.documentElement.lang = 'en';
+  document.title = tr(document.title);
+  const _confirm = window.confirm.bind(window);
+  window.confirm = m => _confirm(tr(m));
+  trNode(document.body);
+  new MutationObserver(muts => {
+    for (const m of muts) {
+      if (m.type === 'childList') m.addedNodes.forEach(trNode);
+      else if (m.type === 'characterData') trNode(m.target);
+      else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); const x = tr(v); if (v && x !== v) m.target.setAttribute(m.attributeName, x); }
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+}
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -487,7 +572,7 @@ const FILTER_NAMES = { q: 'Buscar', year: 'Año', decade: 'Década', from: 'Desd
   form: 'Forma', genre: 'Género', lang: 'Idioma', type: 'Tipo (libro / cómic)', notes: 'Con / sin notas' };
 const visibleFilters = () => D.settings.filters || ['q', 'year', 'author', 'stars', 'form', 'genre', 'lang', 'type'];
 
-function toast(msg, ms = 3000) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms); }
+function toast(msg, ms = 3000) { const t = $('#toast'); t.textContent = tr(msg); t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms); }
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -505,6 +590,11 @@ function starsHtml(n, total = MAX()) {
 
 async function load() {
   D = await api('/api/data');
+  if (D.settings.lang && D.settings.lang !== LANG_UI) {
+    try { localStorage.setItem('lang', D.settings.lang); } catch (e) {}
+    location.reload(); return;
+  }
+  if (!D.settings.lang) { try { D.settings = await api('/api/settings', { lang: LANG_UI }); } catch (e) {} }
   render();
 }
 
@@ -615,6 +705,14 @@ $('#cardChoices').addEventListener('change', async () => {
   try { D.settings = await api('/api/settings', { hidden_cards }); applyCards(); toast('Guardado'); } catch (err) { toast(err.message, 6000); }
 });
 
+// ---------- app language ----------
+$('#langSel').onchange = async () => {
+  const lang = $('#langSel').value;
+  try { localStorage.setItem('lang', lang); } catch (e) {}
+  try { await api('/api/settings', { lang }); } catch (e) {}
+  location.reload();
+};
+
 // ---------- star scale ----------
 function renderScale() {
   if (document.activeElement !== $('#maxStars'))
@@ -667,7 +765,7 @@ const COLS = [
 ];
 function sortList(list) {
   const { key, dir } = sort;
-  const v = b => key === 'rating' ? rating(b) : key === 'year' ? (parseInt(b.year) || 0) : (b[key] || '');
+  const v = b => key === 'rating' ? rating(b) : key === 'year' ? (parseInt(b.year) || 0) * 10000 + (+(b.date_read || '').slice(5).replace('-', '') || 0) : (b[key] || '');
   return list.slice().sort((a, b) => {
     const x = v(a), y = v(b);
     const c = typeof x === 'number' ? x - y : collator.compare(x, y);
@@ -676,8 +774,8 @@ function sortList(list) {
 }
 function bookRow(b, cols = COLS) {
   const cell = {
-    year: `<td class="n">${b.year ? `<span class="f" data-f="year" data-v="${b.year}">${b.year}</span>` : '<span style="color:var(--muted)">—</span>'}</td>`,
-    title: `<td class="title">${esc(b.title)} ${(b.type || 'BOOK') === 'COMIC' ? '<span class="pill comic">Cómic</span>' : ''}</td>`,
+    year: `<td class="n">${b.year ? `<span class="f" data-f="year" data-v="${b.year}" title="${esc(b.date_read || '')}">${b.year}</span>` : '<span style="color:var(--muted)">—</span>'}</td>`,
+    title: `<td class="title">${b.cover ? `<img class="thumb" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" onerror="this.remove()">` : ''}${esc(b.title)} ${(b.type || 'BOOK') === 'COMIC' ? '<span class="pill comic">Cómic</span>' : ''}</td>`,
     author: `<td><span class="f" data-f="author" data-v="${esc(b.author)}">${esc(b.author)}</span></td>`,
     rating: `<td>${starsHtml(rating(b))}</td>`,
     form: `<td>${b.form ? `<span class="f" data-f="form" data-v="${esc(b.form)}">${esc(b.form)}</span>` : ''}</td>`,
@@ -859,8 +957,8 @@ function renderOverview() {
   ];
   $('#ovRecords').innerHTML = rec.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
 
-  const recent = B.filter(b => b.year).slice().sort((a, b) => b.year - a.year || b.id - a.id).slice(0, 8);
-  $('#ovRecent').innerHTML = recent.map(b => `<li><span class="yr">${b.year}</span><span class="t">${esc(b.title)}<br><span class="a">${esc(b.author)}</span></span>${starsHtml(rating(b))}</li>`).join('');
+  const recent = B.filter(b => b.year).slice().sort((a, b) => b.year - a.year || (b.date_read || '').localeCompare(a.date_read || '') || b.id - a.id).slice(0, 8);
+  $('#ovRecent').innerHTML = recent.map(b => `<li>${b.cover ? `<img class="cv" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="cv"></span>'}<span class="yr">${b.year}</span><span class="t">${esc(b.title)}<br><span class="a">${esc(b.author)}</span></span>${starsHtml(rating(b))}</li>`).join('');
 
   const ownedC = counts(D.to_read, t => t.owned || 'no');
   const OWN_L = { fisico: 'Físico', digital: 'Digital', ambos: 'Físico y digital', si: 'Lo tengo (sin formato)', no: 'No lo tengo' };
@@ -1013,20 +1111,57 @@ function openBook(b, preset = {}, tr = null) {
   f.reset();
   const v = Object.assign({ type: 'BOOK', language: 'SPA', year: D.today.slice(0, 4) }, b || preset);
   $('#ratingSel').innerHTML = '<option value="">Sin puntuar</option>' + levels().map(i => `<option value="${i}">${'★'.repeat(i)} — ${esc(D.settings.legend[i] || '')}</option>`).join('');
-  for (const k of ['title', 'author', 'year', 'rating', 'language', 'type', 'form', 'genre', 'notes']) f[k].value = v[k] ?? '';
+  for (const k of ['title', 'author', 'year', 'date_read', 'rating', 'language', 'type', 'form', 'genre', 'isbn', 'pub_year', 'cover', 'notes']) f[k].value = v[k] ?? '';
   $('#bookTitle').textContent = b ? 'Editar libro' : tr ? '¡Leído! Añadir a la biblioteca' : 'Añadir libro';
   $('#bookDel').style.display = b ? '' : 'none';
+  $('#olQ').value = ''; $('#olResults').innerHTML = '';
+  showCover();
   $('#bookDlg').showModal();
   f.title.focus();
 }
 $('#addBtn').onclick = () => openBook();
+// --- Open Library search inside the book form
+const coverUrl = (id, size = 'M') => id ? `/cover/${parseInt(id)}-${size}.jpg` : '';
+function showCover() {
+  const id = $('#bookForm').cover.value;
+  $('#coverBox').innerHTML = id ? `<img src="${coverUrl(id)}" alt="" onerror="this.parentNode.innerHTML=''"><button type="button" class="link danger" id="coverDel">Quitar portada</button>` : '';
+  const del = $('#coverDel'); if (del) del.onclick = () => { $('#bookForm').cover.value = ''; showCover(); };
+}
+let olList = [];
+async function olSearch() {
+  const f = $('#bookForm'), q = $('#olQ').value.trim() || [f.title.value, f.author.value].join(' ').trim();
+  if (!q) return toast('Escribe un título, autor o ISBN');
+  $('#olResults').innerHTML = '<p class="hint" style="margin:0">Buscando en Open Library…</p>';
+  try {
+    olList = (await api('/api/lookup', { q })).results;
+  } catch (err) { $('#olResults').innerHTML = `<p class="hint" style="margin:0;color:var(--bad)">${esc(err.message)}</p>`; return; }
+  $('#olResults').innerHTML = olList.length ? olList.map((r, i) => `<button type="button" class="olres" data-ol="${i}">
+      ${r.cover ? `<img src="${coverUrl(r.cover, 'S')}" alt="" loading="lazy">` : '<span class="nocover"></span>'}
+      <span><b>${esc(r.title)}</b><br><small>${esc(r.author)}${r.pub_year ? ' · ' + r.pub_year : ''}${r.isbn ? ' · ISBN ' + r.isbn : ''}</small></span></button>`).join('')
+    : '<p class="hint" style="margin:0">No se ha encontrado nada. Prueba con menos palabras o con el ISBN.</p>';
+}
+$('#olGo').onclick = olSearch;
+$('#olQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); olSearch(); } });
+$('#olResults').addEventListener('click', e => {
+  const b = e.target.closest('[data-ol]'); if (!b) return;
+  const r = olList[+b.dataset.ol], f = $('#bookForm');
+  if (!f.title.value.trim()) f.title.value = r.title;   // keep your own (e.g. Spanish) title if you wrote one
+  if (!f.author.value.trim()) f.author.value = r.author;
+  if (r.isbn) f.isbn.value = r.isbn;
+  if (r.pub_year) f.pub_year.value = r.pub_year;
+  if (r.cover) f.cover.value = r.cover;
+  showCover();
+  $('#olResults').innerHTML = '';
+  toast('Datos añadidos. Revisa y pulsa Guardar.');
+});
 $('#welcomeAdd').onclick = () => openBook();
 $('#bookCancel').onclick = () => $('#bookDlg').close();
 $('#bookForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, row = { id: editing?.id || '' };
-  for (const k of ['title', 'author', 'year', 'rating', 'language', 'type', 'form', 'genre', 'notes']) row[k] = f[k].value.trim();
+  for (const k of ['title', 'author', 'year', 'date_read', 'rating', 'language', 'type', 'form', 'genre', 'isbn', 'pub_year', 'cover', 'notes']) row[k] = f[k].value.trim();
   row.genre = row.genre.split(',').map(s => s.trim()).filter(Boolean).join(', ');
+  if (row.date_read) row.year = row.date_read.slice(0, 4);
   const dup = !editing && D.books.find(b => norm(b.title) === norm(row.title) && norm(b.author) === norm(row.author));
   if (dup && !confirm(`Ya tienes “${dup.title}” (${dup.year || 'sin año'}). ¿Añadirlo otra vez (relectura)?`)) return;
   const rows = editing ? D.books.map(b => b.id === editing.id ? row : b) : D.books.concat(row);
@@ -1083,6 +1218,27 @@ $('#impGo').onclick = async () => {
     toast(`Importados ${impData.books.length} libros y ${impData.to_read.length} por leer`);
     load();
   } catch (err) { toast(err.message, 6000); }
+};
+
+// ---------- Open Library: fill the whole library ----------
+let olTimer = null;
+async function loadOlJob() {
+  let s; try { s = await api('/api/ol/status'); } catch (e) { return; }
+  const list = (title, arr) => arr && arr.length ? `<details style="margin-top:4px"><summary>${title} (${arr.length})</summary><div class="scroll" style="max-height:160px;padding:6px">${arr.map(esc).join('<br>')}</div></details>` : '';
+  $('#olEnrich').disabled = !!s.running;
+  if (s.total === undefined) { $('#olProgress').innerHTML = ''; return; }
+  $('#olProgress').innerHTML = (s.running
+    ? `Buscando… ${s.done} de ${s.total} · ${esc(s.current || '')} <button class="link danger" id="olCancel">Parar</button>`
+    : `Terminado a las ${esc(s.finished_at || '')}: <b>${s.matched}</b> libros completados.`) + list('No encontrados', s.not_found) + list('Errores', s.errors);
+  const c = $('#olCancel'); if (c) c.onclick = () => api('/api/ol/cancel', {});
+  clearTimeout(olTimer);
+  if (s.running) olTimer = setTimeout(loadOlJob, 2000); else if (s.matched && !loadOlJob.reloaded) { loadOlJob.reloaded = true; load(); }
+}
+$('#olEnrich').onclick = async () => {
+  const n = D.books.filter(b => !(b.isbn && b.cover && b.pub_year)).length;
+  if (!n) return toast('Todos tus libros ya tienen esos datos.');
+  if (!confirm(`¿Buscar en Open Library los ${n} libros a los que les falta ISBN, año de publicación o portada?\n\nTardará unos ${Math.ceil(n * 1.3 / 60)} minutos. Puedes seguir usando la app mientras tanto.`)) return;
+  try { await api('/api/ol/enrich', {}); loadOlJob.reloaded = false; loadOlJob(); } catch (err) { toast(err.message, 6000); }
 };
 
 // ---------- Goodreads / StoryGraph / Hardcover ----------
@@ -1228,7 +1384,8 @@ function renderSettings() {
   fillRename();
   renderFilterChoices();
   renderCardChoices();
-  if (!renderSettings.hc) { renderSettings.hc = true; loadHardcover(); }
+  $('#langSel').value = LANG_UI;
+  if (!renderSettings.hc) { renderSettings.hc = true; loadHardcover(); loadOlJob(); }
   $('#rootPath').textContent = D.root || '';
   $('#appVersion').textContent = D.version || '';
   renderScale();

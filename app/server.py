@@ -77,10 +77,13 @@ CSV_BACKUP_KEEP = 60
 XLSX_BACKUP_KEEP = 30
 
 FILES = {
-    "books": ("data/books.csv", ["id", "title", "author", "language", "rating", "type", "form", "genre", "year", "notes"]),
+    # date_read = YYYY-MM-DD (optional; year is kept in sync with it), cover = Open Library cover id
+    "books": ("data/books.csv", ["id", "title", "author", "language", "rating", "type", "form", "genre", "year", "notes",
+                                 "date_read", "isbn", "pub_year", "cover"]),
     # owned = "" (no lo tengo) | "fisico" | "digital" | "ambos" | "si" (lo tengo, formato sin especificar)
     "to_read": ("data/to_read.csv", ["id", "title", "author", "owned", "notes", "added"]),
 }
+save_lock = threading.Lock()   # one writer at a time (page saves and background jobs)
 OWNED_LABEL = {"fisico": "Físico", "digital": "Digital", "ambos": "Físico y digital", "si": "Sí"}
 
 
@@ -88,7 +91,7 @@ def parse_owned(v):
     p = _plain(v)
     if not p or p in ("no", "false", "0"):
         return ""
-    if "ambos" in p or "both" in p or ("fisic" in p and "digit" in p):
+    if "ambos" in p or "both" in p or ("fisic" in p and "digit" in p) or ("physic" in p and "digit" in p):
         return "ambos"
     if any(k in p for k in ("fisic", "papel", "physical", "paper", "libro")):
         return "fisico"
@@ -96,7 +99,14 @@ def parse_owned(v):
         return "digital"
     return "si"
 
+LEGEND_ES = {"7": "Obra maestra / Me ha marcado", "6": "Me ha gustado mucho / lo volvería a leer", "5": "Me ha gustado",
+             "4": "Se deja leer", "3": "Meeehh", "2": "No me ha gustado", "1": "No me ha gustado nada",
+             "8": "", "9": "", "10": ""}
+LEGEND_EN = {"7": "Masterpiece / it stayed with me", "6": "Loved it / would read again", "5": "Liked it",
+             "4": "It was OK", "3": "Meh", "2": "Didn't like it", "1": "Hated it", "8": "", "9": "", "10": ""}
+
 DEFAULT_SETTINGS = {
+    "lang": "",       # "es" | "en" ("" = not chosen yet: the page uses the system language)
     "max_stars": 7,   # escala de puntuación: de 5 a 10 estrellas
     "hidden_cards": [],  # tarjetas de Resumen / Estadísticas que el usuario ha ocultado
     "backup_days": 7,  # cada cuántos días se guarda un backup en Excel (0 = nunca automático)
@@ -164,6 +174,28 @@ def read_csv(key):
         return list(csv.DictReader(f))
 
 
+def parse_date(v):
+    """2021-03-14 / 2021/03/14 / 14/03/2021 / Excel date -> '2021-03-14', else ''."""
+    s = cell_text(v)[:19]
+    m = re.match(r"((?:19|20)\d{2})[-/.](\d{1,2})[-/.](\d{1,2})", s)
+    if m:
+        y, mo, d = m.groups()
+    else:
+        m = re.match(r"(\d{1,2})[-/.](\d{1,2})[-/.]((?:19|20)\d{2})", s)
+        if not m:
+            return ""
+        d, mo, y = m.groups()
+    try:
+        return datetime(int(y), int(mo), int(d)).strftime("%Y-%m-%d")
+    except ValueError:
+        return ""
+
+
+def clean_isbn(v):
+    v = re.sub(r"[^0-9Xx]", "", cell_text(v)).upper()
+    return v if len(v) in (10, 13) else ""
+
+
 def clean(key, rows):
     cols = FILES[key][1]
     out = []
@@ -198,7 +230,11 @@ def clean(key, rows):
             r["rating"] = parse_rating(r["rating"])
             if r["rating"] and r["rating"] > top:
                 r["rating"] = top
-            r["year"] = to_int(r["year"], 1900, 2200)
+            r["date_read"] = parse_date(r["date_read"])
+            r["year"] = int(r["date_read"][:4]) if r["date_read"] else to_int(r["year"], 1900, 2200)
+            r["isbn"] = clean_isbn(r["isbn"])
+            r["pub_year"] = to_int(r["pub_year"], -3000, 2200)
+            r["cover"] = to_int(r["cover"], 1) or ""
         else:
             r["owned"] = parse_owned(r["owned"])
         out.append(r)
@@ -228,12 +264,19 @@ def write_csv(key, rows):
 
 def load_settings():
     s = json.loads(json.dumps(DEFAULT_SETTINGS))
+    saved = {}
     if os.path.exists(SETTINGS):
         with open(SETTINGS, encoding="utf-8") as f:
             saved = json.load(f)
         s.update({k: v for k, v in saved.items() if k != "legend"})
-        s["legend"].update(saved.get("legend") or {})
+    if s.get("lang") == "en":
+        s["legend"] = dict(LEGEND_EN)
+    s["legend"].update(saved.get("legend") or {})
     return s
+
+
+def lang():
+    return "en" if load_settings().get("lang") == "en" else "es"
 
 
 def save_settings(s):
@@ -250,7 +293,11 @@ HEADER_ALIASES = {
     "type": ["tipo", "type"],
     "form": ["forma", "formato", "form", "categoria"],
     "genre": ["genero", "genre", "generos", "tema"],
-    "year": ["ano", "year", "anoleido", "leido", "anodelectura", "fecha"],
+    "year": ["ano", "year", "anoleido", "leido", "anodelectura"],
+    "date_read": ["fechaleido", "fechadelectura", "fecha", "dateread", "datefinished", "finished"],
+    "isbn": ["isbn", "isbn13", "isbn10"],
+    "pub_year": ["anopublicacion", "anodepublicacion", "publicado", "yearpublished", "publicationyear", "published",
+                 "originalpublicationyear"],
     "notes": ["notas", "notes", "comentarios", "comentario"],
     "flag": ["lotengo", "tengo", "loten", "owned", "marcado", "flag", "formato"],
 }
@@ -369,11 +416,14 @@ def parse_social(rows):
             owned = 1 if g(row, "Owned?").lower() in ("yes", "true", "1") else 0
             rating = from_five(g(row, "Star Rating"))
         if shelf == "read":
-            notes_year = year_of(*re.findall(r"Leído en ((?:19|20)\d{2})", notes))
-            notes = re.sub(r"Leído en (?:19|20)\d{2}\.\s*", "", notes).strip(" ·")  # our own export puts the year here
+            m_year = re.search(r"(?:Leído en|Read in) ((?:19|20)\d{2})", notes)
+            notes_year = m_year.group(1) if m_year else ""
+            notes = re.sub(r"(?:Leído en|Read in) (?:19|20)\d{2}\.\s*", "", notes).strip(" ·")  # our own export puts the year here
+            date_read = parse_date(g(row, "Date Read", "Last Date Read", "Dates Read"))
             books.append({"title": title, "author": author, "rating": rating, "type": "BOOK",
-                          "year": year_of(g(row, "Date Read", "Last Date Read", "Dates Read"))
-                          or notes_year,
+                          "year": date_read[:4] or year_of(g(row, "Dates Read")) or notes_year, "date_read": date_read,
+                          "isbn": clean_isbn(g(row, "ISBN13", "ISBN", "ISBN/UID")),
+                          "pub_year": g(row, "Original Publication Year", "Year Published"),
                           "genre": ", ".join(tags), "notes": notes, "language": "", "form": ""})
         elif shelf in ("to-read", "currently-reading"):
             note = ("Leyendo ahora · " if shelf == "currently-reading" else "") + notes
@@ -471,10 +521,24 @@ def dedupe_preview(books, to_read, skipped=(), source=""):
 # ---------- Excel export / backups ----------
 EXPORT_COLS = [("author", "Autor", 28), ("title", "Título", 44), ("language", "Idioma", 8), ("stars", "Estrellas", 11),
                ("rating", "Puntuación", 11), ("type", "Tipo", 9), ("form", "Forma", 16), ("genre", "Género", 30),
-               ("year", "Año", 8), ("notes", "Notas", 40)]
+               ("year", "Año", 8), ("notes", "Notas", 40), ("date_read", "Fecha leído", 12), ("isbn", "ISBN", 16),
+               ("pub_year", "Año publicación", 10)]
 
 
 TO_READ_HEADERS = ["Título", "Autor", "Lo tengo", "Notas", "Añadido"]
+EXPORT_EN = {"author": "Author", "title": "Title", "language": "Language", "stars": "Stars", "rating": "Rating", "type": "Type",
+             "form": "Form", "genre": "Genre", "year": "Year", "notes": "Notes", "date_read": "Date read", "isbn": "ISBN",
+             "pub_year": "Year published"}
+TO_READ_HEADERS_EN = ["Title", "Author", "Owned", "Notes", "Added"]
+OWNED_LABEL_EN = {"fisico": "Physical", "digital": "Digital", "ambos": "Physical and digital", "si": "Yes"}
+
+
+def col_label(key, label):
+    return EXPORT_EN.get(key, label) if lang() == "en" else label
+
+
+def to_read_headers():
+    return TO_READ_HEADERS_EN if lang() == "en" else TO_READ_HEADERS
 
 
 def book_out(b, for_excel=True):
@@ -483,7 +547,7 @@ def book_out(b, for_excel=True):
     for key, _, _ in EXPORT_COLS:
         if key == "stars":
             out.append("*" * r if r else "")
-        elif key in ("rating", "year"):
+        elif key in ("rating", "year", "pub_year"):
             v = to_int(b.get(key)) if cell_text(b.get(key)) else None
             out.append(v if for_excel else ("" if v is None else v))
         else:
@@ -492,7 +556,8 @@ def book_out(b, for_excel=True):
 
 
 def to_read_out(t):
-    return [t["title"], t["author"], OWNED_LABEL.get(t.get("owned") or parse_owned(t.get("flag")), ""), t["notes"], t["added"]]
+    labels = OWNED_LABEL_EN if lang() == "en" else OWNED_LABEL
+    return [t["title"], t["author"], labels.get(t.get("owned") or parse_owned(t.get("flag")), ""), t["notes"], t["added"]]
 
 
 def make_workbook(books=None, title=None, only_to_read=False):
@@ -508,7 +573,7 @@ def make_workbook(books=None, title=None, only_to_read=False):
 
     def book_sheet(name, rows):
         ws = wb.create_sheet(name)
-        ws.append([h for _, h, _ in EXPORT_COLS])
+        ws.append([col_label(k, h) for k, h, _ in EXPORT_COLS])
         for c in ws[1]:
             c.font, c.fill = bold, fill
         for b in rows:
@@ -519,11 +584,12 @@ def make_workbook(books=None, title=None, only_to_read=False):
         ws.auto_filter.ref = ws.dimensions
 
     if not only_to_read:
-        book_sheet(title or "Libros", books)
+        en = lang() == "en"
+        book_sheet(title or ("Books" if en else "Libros"), books)
         if books is all_books:
             book_sheet("Top", [b for b in all_books if to_int(b.get("rating")) == settings["max_stars"]])
-    ws = wb.create_sheet("Por leer")
-    ws.append(TO_READ_HEADERS)
+    ws = wb.create_sheet("To read" if lang() == "en" else "Por leer")
+    ws.append(to_read_headers())
     for c in ws[1]:
         c.font, c.fill = bold, fill
     for t in read_csv("to_read"):
@@ -531,7 +597,7 @@ def make_workbook(books=None, title=None, only_to_read=False):
     for col, w in zip("ABCDE", (44, 28, 16, 40, 12)):
         ws.column_dimensions[col].width = w
     if not only_to_read:
-        ws = wb.create_sheet("Leyenda")
+        ws = wb.create_sheet("Legend" if lang() == "en" else "Leyenda")
         for n in range(settings["max_stars"], 0, -1):
             ws.append(["*" * n, n, settings["legend"].get(str(n), "")])
         ws.column_dimensions["A"].width = 10
@@ -558,10 +624,14 @@ def make_goodreads_csv(path, books, include_to_read=True, approx_dates=False):
             author = "" if b["author"].startswith("*") else b["author"]
             year = cell_text(b.get("year"))
             notes = b.get("notes", "")
-            if year and not approx_dates:
-                notes = (f"Leído en {year}. " + notes).strip()
+            date_read = (b.get("date_read") or "").replace("-", "/") or (f"{year}/12/31" if year and approx_dates else "")
+            if year and not date_read:
+                notes = ((f"Read in {year}. " if lang() == "en" else f"Leído en {year}. ") + notes).strip()
+            isbn = b.get("isbn") or ""
             w.writerow({"Title": b["title"], "Author": author, "Author l-f": author_lf(author),
-                        "My Rating": to_five(b.get("rating")), "Date Read": f"{year}/12/31" if year and approx_dates else "",
+                        "ISBN": f'="{isbn}"' if len(isbn) == 10 else "", "ISBN13": f'="{isbn}"' if len(isbn) == 13 else "",
+                        "Original Publication Year": b.get("pub_year", ""),
+                        "My Rating": to_five(b.get("rating")), "Date Read": date_read,
                         "Date Added": today, "Bookshelves": "read", "Exclusive Shelf": "read",
                         "Private Notes": notes, "Read Count": 1, "Owned Copies": 0})
         if include_to_read:
@@ -580,7 +650,8 @@ def make_export(ids=None, label=None, fmt="xlsx", what="books", sep=";", approx_
             idset = {str(i) for i in ids}
             books = [b for b in books if b["id"] in idset]
         os.makedirs(EXPORT_DIR, exist_ok=True)
-        path = os.path.join(EXPORT_DIR, f"Libros Leidos {datetime.now():%Y-%m-%d %H%M} - para Goodreads StoryGraph Hardcover.csv")
+        base = "Reading Log" if lang() == "en" else "Libros Leidos"
+        path = os.path.join(EXPORT_DIR, f"{base} {datetime.now():%Y-%m-%d %H%M} - Goodreads StoryGraph Hardcover.csv")
         make_goodreads_csv(path, books if what == "books" else [], include_to_read=ids is None or what == "to_read",
                            approx_dates=approx_dates)
         return path
@@ -589,7 +660,8 @@ def make_export(ids=None, label=None, fmt="xlsx", what="books", sep=";", approx_
         idset = {str(i) for i in ids}
         books = [b for b in read_csv("books") if b["id"] in idset]
     os.makedirs(EXPORT_DIR, exist_ok=True)
-    name = "Libros Leidos" if what == "books" else "Libros Leidos - Por leer"
+    name = ("Reading Log" if what == "books" else "Reading Log - To read") if lang() == "en" else \
+        ("Libros Leidos" if what == "books" else "Libros Leidos - Por leer")
     safe = re.sub(r"[^\w ,.-]+", "", label or "")[:60].strip() if what == "books" else ""
     suffix = f" - {safe}" if safe else ""
     path = os.path.join(EXPORT_DIR, f"{name} {datetime.now():%Y-%m-%d %H%M}{suffix}.{'csv' if fmt == 'csv' else 'xlsx'}")
@@ -598,13 +670,14 @@ def make_export(ids=None, label=None, fmt="xlsx", what="books", sep=";", approx_
         with open(path, "w", encoding="utf-8-sig", newline="") as f:
             w = csv.writer(f, delimiter=sep)
             if what == "to_read":
-                w.writerow(TO_READ_HEADERS)
+                w.writerow(to_read_headers())
                 w.writerows(to_read_out(t) for t in read_csv("to_read"))
             else:
-                w.writerow([h for _, h, _ in EXPORT_COLS])
+                w.writerow([col_label(k, h) for k, h, _ in EXPORT_COLS])
                 w.writerows(book_out(b, False) for b in (read_csv("books") if books is None else books))
     else:
-        wb = make_workbook(books, "Libros (filtro)" if books is not None else None, only_to_read=what == "to_read")
+        wb = make_workbook(books, ("Books (filtered)" if lang() == "en" else "Libros (filtro)") if books is not None else None,
+                           only_to_read=what == "to_read")
         wb.save(path)
     return path
 
@@ -791,6 +864,149 @@ def backup_if_due():
         pass
 
 
+# ---------- Open Library (openlibrary.org): free book data and covers, no key needed ----------
+OL_SEARCH = "https://openlibrary.org/search.json"
+OL_FIELDS = "key,title,author_name,first_publish_year,isbn,cover_i,language,number_of_pages_median"
+COVER_DIR = os.path.join(ROOT, "covers")
+ol_last_call = [0.0]
+ol_job = {"running": False}
+
+
+def ol_get(params):
+    """One Open Library search (max ~1 per second, as they ask)."""
+    from urllib.parse import urlencode
+    wait = 1.0 - (time.time() - ol_last_call[0])
+    if wait > 0:
+        time.sleep(wait)
+    ol_last_call[0] = time.time()
+    st, res = hc_http(OL_SEARCH + "?" + urlencode(dict(params, fields=OL_FIELDS)),
+                      headers={"User-Agent": f"LibrosLeidos/{VERSION} (https://github.com/julian-c-dev/reading-log)"})
+    if st != 200:
+        raise OSError(f"Open Library respondió {st}")
+    return res.get("docs") or []
+
+
+def pick_isbn(isbns, lang=""):
+    isbns = [clean_isbn(i) for i in isbns or []]
+    isbns = [i for i in isbns if i]
+    return next((i for i in isbns if len(i) == 13), isbns[0] if isbns else "")
+
+
+def ol_doc(d):
+    return {"title": d.get("title", ""), "author": " y ".join((d.get("author_name") or [])[:2]),
+            "pub_year": d.get("first_publish_year") or "", "isbn": pick_isbn(d.get("isbn")),
+            "cover": d.get("cover_i") or "", "pages": d.get("number_of_pages_median") or "",
+            "key": d.get("key", "")}
+
+
+def ol_lookup(q, limit=8):
+    q = cell_text(q)
+    if clean_isbn(q):
+        docs = ol_get({"isbn": clean_isbn(q), "limit": limit})
+    else:
+        docs = ol_get({"q": q, "limit": limit})
+    return [ol_doc(d) for d in docs]
+
+
+def ol_match(title, author):
+    """Confident Open Library match for a book of the library, or None."""
+    clean_author = "" if author.startswith("*") else author
+    params = {"title": title, "limit": 5}
+    if clean_author:
+        params["author"] = clean_author.split(" y ")[0]
+    want_t = norm_key(title, "").strip("|")
+    surname = norm_key(clean_author.split(" y ")[0].split()[-1] if clean_author else "", "").strip("|")
+    for d in ol_get(params):
+        got_t = norm_key(d.get("title", ""), "").strip("|")
+        names = norm_key(" ".join(d.get("author_name") or []), "").strip("|")
+        title_ok = got_t == want_t or got_t.startswith(want_t) or (want_t.startswith(got_t) and len(got_t) > 3)
+        if title_ok and (not surname or surname in names):
+            return ol_doc(d)
+    if not surname:
+        return None
+    # Translated titles ("El guardián entre el centeno"): free search; the top result must be by the same author
+    docs = ol_get({"q": f"{title} {clean_author.split(' y ')[0]}", "limit": 3})
+    for d in docs[:1]:
+        if surname in norm_key(" ".join(d.get("author_name") or []), "").strip("|"):
+            return ol_doc(d)
+    return None
+
+
+def ol_enrich(only_missing=True):
+    """Background job: fill ISBN, publication year and cover for the library from Open Library."""
+    st = ol_job
+    found = {}
+    try:
+        books = [b for b in read_csv("books")
+                 if not only_missing or not (b.get("isbn") and b.get("cover") and b.get("pub_year"))]
+        st.update(total=len(books))
+        for b in books:
+            if st.get("cancel"):
+                break
+            st["done"] += 1
+            st["current"] = b["title"]
+            try:
+                d = ol_match(b["title"], b["author"])
+            except OSError as e:
+                st["errors"].append(f"{b['title']}: {e}")
+                continue
+            if not d:
+                st["not_found"].append(f"{b['title']} — {b['author']}")
+                continue
+            found[b["id"]] = d
+            st["matched"] += 1
+            if len(found) % 20 == 0:  # save as we go, so nothing is lost if the app is closed
+                ol_apply(found)
+                found = {}
+    except Exception as e:
+        st["errors"].append(str(e))
+    finally:
+        ol_apply(found)
+        st["running"] = False
+        st["finished_at"] = datetime.now().strftime("%H:%M")
+
+
+def ol_apply(found):
+    """Write Open Library data into books that are still missing it (re-reads the file: the user may have edited)."""
+    if not found:
+        return
+    with save_lock:
+        books = read_csv("books")
+        for b in books:
+            d = found.get(b["id"])
+            if d:
+                for k in ("isbn", "pub_year", "cover"):
+                    if not cell_text(b.get(k)) and d.get(k):
+                        b[k] = d[k]
+        write_csv("books", clean("books", books))
+
+
+def cover_path(cover_id, size):
+    """Local copy of an Open Library cover (downloaded once). Returns the file path or None."""
+    from urllib.request import Request, urlopen
+    cid = to_int(cover_id, 1)
+    size = size if size in ("S", "M", "L") else "M"
+    if not cid:
+        return None
+    path = os.path.join(COVER_DIR, f"{cid}-{size}.jpg")
+    if os.path.exists(path):
+        return path
+    try:
+        os.makedirs(COVER_DIR, exist_ok=True)
+        req = Request(f"https://covers.openlibrary.org/b/id/{cid}-{size}.jpg?default=false",
+                      headers={"User-Agent": f"LibrosLeidos/{VERSION}"})
+        with urlopen(req, timeout=20) as r:
+            data = r.read()
+        if len(data) < 200:
+            return None
+        with open(path + ".tmp", "wb") as f:
+            f.write(data)
+        os.replace(path + ".tmp", path)
+        return path
+    except Exception:
+        return None
+
+
 # ---------- Hardcover (hardcover.app) ----------
 # OAuth "native app" flow with PKCE (https://docs.hardcover.app/api/oauth/getting-started-device/).
 # HARDCOVER_CLIENT_ID is the public id of the developer app registered on Hardcover (type "Mobile, desktop, or CLI",
@@ -974,6 +1190,7 @@ def hc_preview():
         if status == 3:
             books.append({"title": title, "author": author, "rating": from_five(ub.get("rating")), "type": "BOOK",
                           "year": year_of(ub.get("last_read_date"), ub.get("first_read_date")), "genre": "",
+                          "date_read": parse_date(ub.get("last_read_date") or ub.get("first_read_date") or ""),
                           "notes": ub.get("private_notes") or "", "language": "", "form": ""})
         elif status in (1, 2, 4):
             note = {2: "Leyendo ahora", 4: "En pausa"}.get(status, "")
@@ -982,8 +1199,21 @@ def hc_preview():
     return dedupe_preview(books, to_read, source="Hardcover")
 
 
-def hc_find_book(title, author):
+def hc_find_book(title, author, isbn=""):
     """Best match in Hardcover's catalogue, or None."""
+    if isbn:
+        res = hc_gql("""query($q: String!) { search(query: $q, query_type: "Book", per_page: 3, page: 1) { results } }""",
+                     {"q": isbn})
+        results = (res.get("search") or {}).get("results") or {}
+        if isinstance(results, str):
+            try:
+                results = json.loads(results)
+            except ValueError:
+                results = {}
+        for hit in results.get("hits") or []:
+            d = hit.get("document") or {}
+            if isbn in [clean_isbn(i) for i in d.get("isbns") or []]:
+                return d
     clean_author = "" if author.startswith("*") else author
     res = hc_gql("""query($q: String!) { search(query: $q, query_type: "Book", per_page: 5, page: 1) { results } }""",
                  {"q": f"{title} {clean_author}".strip()})
@@ -1030,7 +1260,7 @@ def hc_push(ids=None, include_to_read=True):
                 st["already"] += 1
                 continue
             try:
-                d = hc_find_book(item["title"], item["author"])
+                d = hc_find_book(item["title"], item["author"], item.get("isbn") or "")
                 if not d:
                     st["not_found"].append(f"{item['title']} — {item['author']}")
                     continue
@@ -1096,6 +1326,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             with open(os.path.join(APP_DIR, "index.html"), "rb") as f:
                 return self.send(200, f.read(), "text/html")
+        if self.path == "/i18n_en.js":
+            with open(os.path.join(APP_DIR, "i18n_en.js"), "rb") as f:
+                return self.send(200, f.read(), "text/javascript")
         if self.path == "/icon.ico":
             with open(os.path.join(APP_DIR, "icon.ico"), "rb") as f:
                 return self.send(200, f.read(), "image/x-icon")
@@ -1103,6 +1336,22 @@ class Handler(BaseHTTPRequestHandler):
             global last_ping
             last_ping = time.time()
             return self.send(200, {"ok": True, "app": "libros-leidos", "version": VERSION})
+        m = re.fullmatch(r"/cover/(\d+)-([SML])\.jpg", self.path)
+        if m:
+            path = cover_path(m.group(1), m.group(2))
+            if not path:
+                return self.send(404, {"error": "sin portada"})
+            with open(path, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Cache-Control", "max-age=31536000")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if self.path == "/api/ol/status":
+            return self.send(200, dict(ol_job))
         if self.path.startswith("/hardcover/callback"):
             ok, msg = hc_callback(self.path.partition("?")[2], PORT)
             page = (f"<!doctype html><meta charset='utf-8'><title>Libros Leídos · Hardcover</title>"
@@ -1148,8 +1397,9 @@ class Handler(BaseHTTPRequestHandler):
             key = body.get("file")
             if key not in FILES or not isinstance(body.get("rows"), list):
                 return self.send(400, {"error": "archivo desconocido"})
-            rows = clean(key, body["rows"])
-            write_csv(key, rows)
+            with save_lock:
+                rows = clean(key, body["rows"])
+                write_csv(key, rows)
             return self.send(200, {"ok": True, "rows": rows})
         if self.path == "/api/import/preview":
             try:
@@ -1182,6 +1432,21 @@ class Handler(BaseHTTPRequestHandler):
             if failed:
                 msg += f" · ⚠ no se pudo copiar a: {', '.join(failed)}"
             return self.send(200, {"message": msg, "last_backup": last_backup(), "backup_folders": folder_status()})
+        if self.path == "/api/lookup":
+            try:
+                return self.send(200, {"results": ol_lookup(body.get("q", ""))})
+            except OSError as e:
+                return self.send(502, {"error": f"No se pudo buscar en Open Library (¿hay internet?): {e}"})
+        if self.path == "/api/ol/enrich":
+            if ol_job.get("running"):
+                return self.send(409, {"error": "Ya se está completando la biblioteca."})
+            ol_job.clear()
+            ol_job.update(running=True, done=0, total=0, matched=0, not_found=[], errors=[], current="")
+            threading.Thread(target=ol_enrich, daemon=True).start()
+            return self.send(200, {"ok": True})
+        if self.path == "/api/ol/cancel":
+            ol_job["cancel"] = True
+            return self.send(200, {"ok": True})
         if self.path == "/api/hardcover/login":
             if not hc_client_id():
                 return self.send(400, {"error": "Esta versión de la app aún no tiene configurada la conexión con Hardcover."})
@@ -1242,6 +1507,11 @@ class Handler(BaseHTTPRequestHandler):
                         s["backup_days"] = int(s["backup_days"])
                 except (TypeError, ValueError):
                     pass
+            if body.get("lang") in ("es", "en") and body["lang"] != s.get("lang"):
+                old = LEGEND_EN if s.get("lang") == "en" else LEGEND_ES
+                if all(s["legend"].get(k, "") == v for k, v in old.items()):  # legend never edited: follow the language
+                    s["legend"] = dict(LEGEND_EN if body["lang"] == "en" else LEGEND_ES)
+                s["lang"] = body["lang"]
             if "max_stars" in body:
                 new = to_int(body["max_stars"], 5, 10)
                 old = s["max_stars"]

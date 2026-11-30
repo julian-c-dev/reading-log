@@ -17,3 +17,4 @@ packaging/out/
 __pycache__/
 *.pyc
 hardcover.json
+covers/
