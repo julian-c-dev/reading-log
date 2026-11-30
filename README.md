@@ -6,6 +6,8 @@ Funciona en **Windows, macOS y Linux**. Todo se queda en tu ordenador: no hay cu
 
 ## Descargar e instalar
 
+**➜ [Descargar la última versión](https://github.com/julian-c-dev/reading-log/releases/latest)**
+
 | Sistema | Archivo | Cómo |
 |---|---|---|
 | Windows 10/11 | `LibrosLeidos-x.y.z-Windows-Setup.exe` | Ábrelo y sigue los pasos. No pide permisos de administrador. |

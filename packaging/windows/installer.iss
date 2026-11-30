@@ -1,4 +1,4 @@
-; Instalador de Windows para Libros Leídos (Inno Setup 6).
+﻿; Instalador de Windows para Libros Leídos (Inno Setup 6).
 ; Lo compila packaging/build.py:  ISCC /DAppVersion=1.0.0 /DSourceDir=... /DOutDir=... /DIconFile=... installer.iss
 ; Se instala solo para el usuario (sin pedir permisos de administrador) en %LOCALAPPDATA%\Programs\Libros Leidos.
 ; Los libros del usuario van a Documentos\Libros Leidos y NO se borran al desinstalar.

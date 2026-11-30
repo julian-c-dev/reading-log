@@ -19,6 +19,12 @@ import sys
 import tarfile
 import zipfile
 
+for _s in (sys.stdout, sys.stderr):  # Windows consoles (cp1252) can't print "»" / "✓"
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 APP = os.path.join(ROOT, "app")
