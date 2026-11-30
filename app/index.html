@@ -130,8 +130,18 @@ button { white-space: nowrap; }
 .olres small { color: var(--text-2); }
 .bookgrid { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
 .coverbox:empty { display: none; }
+@media (max-width: 600px) { .coverbox { flex-direction: row; width: auto; align-items: center; } }
 .coverbox img { width: 96px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); display: block; }
 .coverbox button { font-size: 12px; margin-top: 4px; }
+[data-zoom] { cursor: zoom-in; }
+.coverbox { width: 104px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 6px; }
+.coverbox.drag { outline: 2px dashed var(--accent); outline-offset: 4px; }
+.coverdrop { width: 96px; height: 140px; border: 1px dashed var(--border); border-radius: 4px; display: grid; place-items: center;
+  text-align: center; font-size: 11px; color: var(--muted); padding: 6px; }
+dialog.zoom { width: auto; max-width: 92vw; background: transparent; border: none; text-align: center; cursor: zoom-out; }
+dialog.zoom::backdrop { background: rgba(0,0,0,.8); }
+dialog.zoom img { max-height: 82vh; max-width: 88vw; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); display: block; margin: 0 auto; }
+#zoomCap { color: #fff; margin-top: 10px; font-size: 14px; }
 .thumb { width: 22px; height: 32px; object-fit: cover; border-radius: 2px; vertical-align: middle; margin-right: 8px; background: var(--border); }
 .recent .cv { width: 26px; height: 38px; object-fit: cover; border-radius: 2px; flex: none; background: var(--border); }
 @media (max-width: 600px) { .bookgrid { grid-template-columns: 1fr; } }
@@ -446,6 +456,9 @@ button { white-space: nowrap; }
     </div>
   </form>
 </dialog>
+
+<input type="file" id="coverFile" accept="image/*" hidden>
+<dialog id="zoomDlg" class="zoom"><img id="zoomImg" alt=""><div id="zoomCap"></div></dialog>
 
 <dialog id="trDlg">
   <form method="dialog" id="trForm">
@@ -775,7 +788,7 @@ function sortList(list) {
 function bookRow(b, cols = COLS) {
   const cell = {
     year: `<td class="n">${b.year ? `<span class="f" data-f="year" data-v="${b.year}" title="${esc(b.date_read || '')}">${b.year}</span>` : '<span style="color:var(--muted)">—</span>'}</td>`,
-    title: `<td class="title">${b.cover ? `<img class="thumb" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" onerror="this.remove()">` : ''}${esc(b.title)} ${(b.type || 'BOOK') === 'COMIC' ? '<span class="pill comic">Cómic</span>' : ''}</td>`,
+    title: `<td class="title">${b.cover ? `<img class="thumb" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" data-zoom="${esc(b.cover)}" title="Ver portada" onerror="this.remove()">` : ''}${esc(b.title)} ${(b.type || 'BOOK') === 'COMIC' ? '<span class="pill comic">Cómic</span>' : ''}</td>`,
     author: `<td><span class="f" data-f="author" data-v="${esc(b.author)}">${esc(b.author)}</span></td>`,
     rating: `<td>${starsHtml(rating(b))}</td>`,
     form: `<td>${b.form ? `<span class="f" data-f="form" data-v="${esc(b.form)}">${esc(b.form)}</span>` : ''}</td>`,
@@ -958,7 +971,7 @@ function renderOverview() {
   $('#ovRecords').innerHTML = rec.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
 
   const recent = B.filter(b => b.year).slice().sort((a, b) => b.year - a.year || (b.date_read || '').localeCompare(a.date_read || '') || b.id - a.id).slice(0, 8);
-  $('#ovRecent').innerHTML = recent.map(b => `<li>${b.cover ? `<img class="cv" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="cv"></span>'}<span class="yr">${b.year}</span><span class="t">${esc(b.title)}<br><span class="a">${esc(b.author)}</span></span>${starsHtml(rating(b))}</li>`).join('');
+  $('#ovRecent').innerHTML = recent.map(b => `<li>${b.cover ? `<img class="cv" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" data-zoom="${esc(b.cover)}" title="Ver portada" onerror="this.style.visibility='hidden'">` : '<span class="cv"></span>'}<span class="yr">${b.year}</span><span class="t">${esc(b.title)}<br><span class="a">${esc(b.author)}</span></span>${starsHtml(rating(b))}</li>`).join('');
 
   const ownedC = counts(D.to_read, t => t.owned || 'no');
   const OWN_L = { fisico: 'Físico', digital: 'Digital', ambos: 'Físico y digital', si: 'Lo tengo (sin formato)', no: 'No lo tengo' };
@@ -1121,12 +1134,51 @@ function openBook(b, preset = {}, tr = null) {
 }
 $('#addBtn').onclick = () => openBook();
 // --- Open Library search inside the book form
-const coverUrl = (id, size = 'M') => id ? `/cover/${parseInt(id)}-${size}.jpg` : '';
+const coverUrl = (id, size = 'M') => id ? `/cover/${encodeURIComponent(id)}-${size}.jpg` : '';
 function showCover() {
   const id = $('#bookForm').cover.value;
-  $('#coverBox').innerHTML = id ? `<img src="${coverUrl(id)}" alt="" onerror="this.parentNode.innerHTML=''"><button type="button" class="link danger" id="coverDel">Quitar portada</button>` : '';
+  $('#coverBox').innerHTML = (id ? `<img src="${coverUrl(id)}" alt="" data-zoom="${esc(id)}" title="Ver en grande" onerror="this.style.display='none'">` : '<div class="coverdrop">Arrastra aquí una imagen</div>')
+    + `<button type="button" class="link" id="coverUp">${id ? 'Cambiar portada' : '⇧ Subir portada'}</button>`
+    + (id ? '<button type="button" class="link danger" id="coverDel">Quitar portada</button>' : '');
+  $('#coverUp').onclick = () => $('#coverFile').click();
   const del = $('#coverDel'); if (del) del.onclick = () => { $('#bookForm').cover.value = ''; showCover(); };
 }
+async function uploadCover(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) return toast('Elige una imagen (JPG, PNG, WEBP o GIF)');
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  try {
+    const { cover } = await api('/api/cover-upload', { data: btoa(bin) });
+    $('#bookForm').cover.value = cover; showCover(); toast('Portada añadida. Pulsa Guardar.');
+  } catch (err) { toast(err.message, 6000); }
+}
+$('#coverFile').onchange = () => { uploadCover($('#coverFile').files[0]); $('#coverFile').value = ''; };
+$('#coverBox').addEventListener('dragover', e => { e.preventDefault(); $('#coverBox').classList.add('drag'); });
+$('#coverBox').addEventListener('dragleave', () => $('#coverBox').classList.remove('drag'));
+$('#coverBox').addEventListener('drop', e => { e.preventDefault(); $('#coverBox').classList.remove('drag'); uploadCover(e.dataTransfer.files[0]); });
+// paste an image (Ctrl+V) while the book form is open
+document.addEventListener('paste', e => {
+  if (!$('#bookDlg').open) return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item) { e.preventDefault(); uploadCover(item.getAsFile()); }
+});
+
+// --- click a cover to see it large
+function zoomCover(id, caption = '') {
+  $('#zoomImg').src = coverUrl(id, 'L');
+  $('#zoomCap').textContent = caption;
+  $('#zoomDlg').showModal();
+}
+$('#zoomDlg').addEventListener('click', () => $('#zoomDlg').close());
+$('#zoomImg').addEventListener('error', () => { const i = $('#zoomImg'); if (!i.src.includes('-M.jpg')) i.src = i.src.replace('-L.jpg', '-M.jpg'); });
+document.addEventListener('click', e => {
+  const z = e.target.closest('[data-zoom]');
+  if (!z) return;
+  e.preventDefault(); e.stopPropagation();
+  const b = D.books.find(x => String(x.cover) === z.dataset.zoom);
+  zoomCover(z.dataset.zoom, b ? `${b.title} — ${b.author}` : '');
+}, true);
 let olList = [];
 async function olSearch() {
   const f = $('#bookForm'), q = $('#olQ').value.trim() || [f.title.value, f.author.value].join(' ').trim();

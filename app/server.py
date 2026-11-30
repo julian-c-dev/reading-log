@@ -234,7 +234,8 @@ def clean(key, rows):
             r["year"] = int(r["date_read"][:4]) if r["date_read"] else to_int(r["year"], 1900, 2200)
             r["isbn"] = clean_isbn(r["isbn"])
             r["pub_year"] = to_int(r["pub_year"], -3000, 2200)
-            r["cover"] = to_int(r["cover"], 1) or ""
+            c = cell_text(r["cover"])
+            r["cover"] = c if re.fullmatch(r"u[0-9a-f]{12,40}", c) else (to_int(c, 1) or "")
         else:
             r["owned"] = parse_owned(r["owned"])
         out.append(r)
@@ -908,6 +909,19 @@ def ol_lookup(q, limit=8):
     return [ol_doc(d) for d in docs]
 
 
+def titles_match(want, got):
+    """Normalised titles (norm_key). Equal, or one is the other plus a subtitle ("Dune: la novela").
+    Never when the extra part has a number: "Juego de tronos" is not "Juego de tronos 4"."""
+    if not want or not got:
+        return False
+    if want == got:
+        return True
+    longer, shorter = (got, want) if len(got) > len(want) else (want, got)
+    if len(shorter) <= 3 or not longer.startswith(shorter):
+        return False
+    return not re.search(r"\d", longer[len(shorter):])
+
+
 def ol_match(title, author):
     """Confident Open Library match for a book of the library, or None."""
     clean_author = "" if author.startswith("*") else author
@@ -919,7 +933,7 @@ def ol_match(title, author):
     for d in ol_get(params):
         got_t = norm_key(d.get("title", ""), "").strip("|")
         names = norm_key(" ".join(d.get("author_name") or []), "").strip("|")
-        title_ok = got_t == want_t or got_t.startswith(want_t) or (want_t.startswith(got_t) and len(got_t) > 3)
+        title_ok = titles_match(want_t, got_t)
         if title_ok and (not surname or surname in names):
             return ol_doc(d)
     if not surname:
@@ -927,7 +941,8 @@ def ol_match(title, author):
     # Translated titles ("El guardián entre el centeno"): free search; the top result must be by the same author
     docs = ol_get({"q": f"{title} {clean_author.split(' y ')[0]}", "limit": 3})
     for d in docs[:1]:
-        if surname in norm_key(" ".join(d.get("author_name") or []), "").strip("|"):
+        extra_digits = set(re.findall(r"\d+", d.get("title", ""))) - set(re.findall(r"\d+", title))
+        if surname in norm_key(" ".join(d.get("author_name") or []), "").strip("|") and not extra_digits:
             return ol_doc(d)
     return None
 
@@ -963,6 +978,7 @@ def ol_enrich(only_missing=True):
     finally:
         ol_apply(found)
         st["running"] = False
+        threading.Thread(target=prefetch_covers, daemon=True).start()
         st["finished_at"] = datetime.now().strftime("%H:%M")
 
 
@@ -981,9 +997,70 @@ def ol_apply(found):
         write_csv("books", clean("books", books))
 
 
+USER_COVER_DIR = os.path.join(ROOT, "covers", "own")
+IMAGE_TYPES = {b"\xff\xd8\xff": (".jpg", "image/jpeg"), b"\x89PNG": (".png", "image/png"),
+               b"RIFF": (".webp", "image/webp"), b"GIF8": (".gif", "image/gif")}
+
+
+def image_type(data):
+    for magic, t in IMAGE_TYPES.items():
+        if data.startswith(magic) and (magic != b"RIFF" or data[8:12] == b"WEBP"):
+            return t
+    return None
+
+
+def save_user_cover(data):
+    """Store an image the user chose as a cover. Returns its id ("u" + hash)."""
+    import hashlib
+    t = image_type(data)
+    if not t:
+        raise ValueError("Formato de imagen no válido (usa JPG, PNG, WEBP o GIF).")
+    if len(data) > 8 * 1024 * 1024:
+        raise ValueError("La imagen es demasiado grande (máximo 8 MB).")
+    h = hashlib.sha1(data).hexdigest()[:20]
+    os.makedirs(USER_COVER_DIR, exist_ok=True)
+    path = os.path.join(USER_COVER_DIR, h + t[0])
+    if not os.path.exists(path):
+        with open(path, "wb") as f:
+            f.write(data)
+    return "u" + h
+
+
+def user_cover_path(cid):
+    h = cid[1:]
+    for ext, _ in IMAGE_TYPES.values():
+        path = os.path.join(USER_COVER_DIR, h + ext)
+        if os.path.exists(path):
+            return path
+    return None
+
+
+prefetch_running = [False]
+
+
+def prefetch_covers():
+    """Background: download the small and medium Open Library covers of the library so they show at once (and offline)."""
+    if prefetch_running[0]:
+        return
+    prefetch_running[0] = True
+    try:
+        for b in read_csv("books"):
+            cid = to_int(b.get("cover"), 1)
+            if not cid:
+                continue
+            for size in ("S", "M"):
+                if not os.path.exists(os.path.join(COVER_DIR, f"{cid}-{size}.jpg")):
+                    cover_path(cid, size)
+                    time.sleep(0.3)
+    finally:
+        prefetch_running[0] = False
+
+
 def cover_path(cover_id, size):
-    """Local copy of an Open Library cover (downloaded once). Returns the file path or None."""
+    """Local copy of an Open Library cover (downloaded once), or the user's own image. Returns the path or None."""
     from urllib.request import Request, urlopen
+    if re.fullmatch(r"u[0-9a-f]{12,40}", str(cover_id)):
+        return user_cover_path(cover_id)
     cid = to_int(cover_id, 1)
     size = size if size in ("S", "M", "L") else "M"
     if not cid:
@@ -1232,7 +1309,7 @@ def hc_find_book(title, author, isbn=""):
         title_ok = False
         for tt in titles:
             got_t = norm_key(tt, "").strip("|")
-            if want_t and got_t and (got_t == want_t or got_t.startswith(want_t) or (want_t.startswith(got_t) and len(got_t) > 3)):
+            if titles_match(want_t, got_t):
                 title_ok = True
         author_ok = not surname or surname in names
         if title_ok and author_ok:  # only confident matches: better "not found" than the wrong book
@@ -1336,7 +1413,7 @@ class Handler(BaseHTTPRequestHandler):
             global last_ping
             last_ping = time.time()
             return self.send(200, {"ok": True, "app": "libros-leidos", "version": VERSION})
-        m = re.fullmatch(r"/cover/(\d+)-([SML])\.jpg", self.path)
+        m = re.fullmatch(r"/cover/(\d+|u[0-9a-f]{12,40})-([SML])\.jpg", self.path)
         if m:
             path = cover_path(m.group(1), m.group(2))
             if not path:
@@ -1344,7 +1421,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(path, "rb") as f:
                 data = f.read()
             self.send_response(200)
-            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Type", (image_type(data) or (".jpg", "image/jpeg"))[1])
             self.send_header("Cache-Control", "max-age=31536000")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
@@ -1432,6 +1509,11 @@ class Handler(BaseHTTPRequestHandler):
             if failed:
                 msg += f" · ⚠ no se pudo copiar a: {', '.join(failed)}"
             return self.send(200, {"message": msg, "last_backup": last_backup(), "backup_folders": folder_status()})
+        if self.path == "/api/cover-upload":
+            try:
+                return self.send(200, {"cover": save_user_cover(base64.b64decode(body.get("data") or ""))})
+            except ValueError as e:
+                return self.send(400, {"error": str(e)})
         if self.path == "/api/lookup":
             try:
                 return self.send(200, {"results": ol_lookup(body.get("q", ""))})
@@ -1625,6 +1707,7 @@ def main():
             backup_if_due()
             time.sleep(3600)
     threading.Thread(target=backups, daemon=True).start()
+    threading.Thread(target=prefetch_covers, daemon=True).start()  # covers missing on this computer (e.g. after a restore)
     if "--app" in sys.argv or FROZEN:  # the installed app stops a few minutes after its window is closed
         def watch():
             while True:
