@@ -144,7 +144,7 @@ dialog.zoom { width: auto; max-width: 92vw; background: transparent; border: non
 .zoomclose:hover { background: rgba(255,255,255,.3); }
 dialog.zoom img:not([src]) { width: 300px; height: 450px; background: rgba(255,255,255,.08); }
 dialog.zoom::backdrop { background: rgba(0,0,0,.8); }
-dialog.zoom img { max-height: 82vh; max-width: 88vw; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); display: block; margin: 0 auto; }
+dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); display: block; margin: 0 auto; }
 #zoomCap { color: #fff; margin-top: 10px; font-size: 14px; }
 .tcell { display: flex; align-items: flex-start; gap: 10px; }
 .thumb { width: 22px; height: 32px; object-fit: cover; border-radius: 2px; flex: none; display: block; background: var(--border); }

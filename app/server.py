@@ -1039,7 +1039,7 @@ prefetch_running = [False]
 
 
 def prefetch_covers():
-    """Background: download the small and medium Open Library covers of the library so they show at once (and offline)."""
+    """Background: download the small, medium and large Open Library covers so they show at once (and offline)."""
     if prefetch_running[0]:
         return
     prefetch_running[0] = True
@@ -1048,7 +1048,7 @@ def prefetch_covers():
             cid = to_int(b.get("cover"), 1)
             if not cid:
                 continue
-            for size in ("S", "M"):
+            for size in ("S", "M", "L"):  # L: the large view opens at once
                 if not os.path.exists(os.path.join(COVER_DIR, f"{cid}-{size}.jpg")):
                     cover_path(cid, size)
                     time.sleep(0.3)
