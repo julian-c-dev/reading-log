@@ -305,6 +305,32 @@ button { white-space: nowrap; }
           <button id="bfAdd">Añadir</button>
         </div>
       </div>
+      <div class="card" style="grid-column:1/-1">
+        <h2>Goodreads, StoryGraph y Hardcover</h2>
+        <p class="hint">Pasa tus libros entre esta app y las redes sociales de lectura.</p>
+        <div class="grid3" style="margin-top:8px">
+          <div>
+            <b>Goodreads</b>
+            <p class="hint" style="margin:4px 0">No permite conexión directa. Usa archivos:<br>
+              <b>Traer:</b> en goodreads.com → My Books → <i>Import and export</i> → <i>Export Library</i>, y luego impórtalo aquí.<br>
+              <b>Llevar:</b> exporta aquí en formato Goodreads y súbelo en esa misma página (<i>Import</i>).</p>
+            <div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="socImport">⇧ Importar su archivo</button><button class="socExport">⇩ Exportar para Goodreads</button></div>
+          </div>
+          <div>
+            <b>StoryGraph</b>
+            <p class="hint" style="margin:4px 0">Tampoco tiene conexión directa:<br>
+              <b>Traer:</b> en StoryGraph → <i>Manage account</i> → <i>Export StoryGraph library</i>, y luego impórtalo aquí.<br>
+              <b>Llevar:</b> exporta aquí en formato Goodreads; StoryGraph lo importa desde <i>Import from Goodreads</i>.</p>
+            <div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="socImport">⇧ Importar su archivo</button><button class="socExport">⇩ Exportar para StoryGraph</button></div>
+          </div>
+          <div>
+            <b>Hardcover</b>
+            <p class="hint" style="margin:4px 0" id="hcInfo">Conexión directa con tu cuenta.</p>
+            <div class="actions" style="justify-content:flex-start;margin-top:6px" id="hcActions"></div>
+            <div id="hcProgress" class="hint"></div>
+          </div>
+        </div>
+      </div>
       <div class="card">
         <h2>Importar y exportar</h2>
         <p class="hint">Importar acepta <b>Excel (.xlsx) y CSV</b>: tu Excel original (Autor, Título, Idioma, Estrellas, …, Año), cualquier tabla con cabeceras (Título, Autor, Año…) y los archivos que exporta esta app. Los libros que ya están (mismo título y autor) se saltan.</p>
@@ -407,7 +433,7 @@ button { white-space: nowrap; }
 <dialog id="impDlg">
   <form method="dialog">
     <h3>Importar desde Excel o CSV</h3>
-    <p class="hint">Elige un archivo .xlsx o .csv. Primero verás lo que se va a añadir; no se cambia nada hasta que pulses Importar. Un CSV cuyo nombre contenga “Por leer” va a la lista Por leer.</p>
+    <p class="hint">Elige un archivo .xlsx o .csv: una tabla tuya, un archivo exportado de esta app, o la exportación de <b>Goodreads</b> o <b>StoryGraph</b>. Primero verás lo que se va a añadir; no se cambia nada hasta que pulses Importar.</p>
     <input type="file" id="impFile" accept=".xlsx,.xlsm,.csv,.txt">
     <div id="impResult"></div>
     <div class="actions">
@@ -428,7 +454,8 @@ button { white-space: nowrap; }
           <option value="to_read">La lista “Por leer”</option>
         </select></label>
       <label>Formato
-        <select name="format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option></select></label>
+        <select name="format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="goodreads">Para Goodreads / StoryGraph / Hardcover (.csv)</option></select></label>
+      <label id="expDatesL" class="wide" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="approx_dates"> Poner como fecha de lectura el 31 de diciembre del año leído (si no, el año va en las notas)</label>
       <label id="expSepL">Separador CSV
         <select name="sep"><option value=";">Punto y coma ; (Excel en español)</option><option value=",">Coma , (Excel en inglés, Google Sheets)</option><option value="&#9;">Tabulador</option></select></label>
     </div>
@@ -1036,8 +1063,11 @@ $('#impFile').onchange = async () => {
   try {
     impData = await api('/api/import/preview', { name: file.name, data: btoa(bin) });
   } catch (err) { $('#impResult').innerHTML = `<p style="color:var(--bad)">${esc(err.message)}</p>`; return; }
-  const p = impData;
-  $('#impResult').innerHTML = `<div class="imp-sum">
+  showPreview(impData);
+};
+function showPreview(p) {
+  impData = p;
+  $('#impResult').innerHTML = `${p.source ? `<p class="hint" style="margin:10px 0 0">Formato reconocido: <b>${esc(p.source)}</b>. Las estrellas se han pasado a tu escala de ${MAX()}.</p>` : ''}<div class="imp-sum">
       <div><b>${p.books.length}</b>libros nuevos</div><div><b>${p.books_dup}</b>ya estaban (se saltan)</div>
       <div><b>${p.to_read.length}</b>nuevos en “Por leer”</div>${p.to_read_dup ? `<div><b>${p.to_read_dup}</b>por leer repetidos</div>` : ''}</div>
     ${p.skipped_sheets.length ? `<p class="hint">Hojas sin libros reconocibles: ${p.skipped_sheets.map(esc).join(', ')}</p>` : ''}
@@ -1045,7 +1075,7 @@ $('#impFile').onchange = async () => {
       ${p.books.map(b => `<tr><td>${esc(b.year)}</td><td>${esc(b.title)}</td><td>${esc(b.author)}</td><td>${b.rating || ''}</td><td>${esc(b.form)}</td><td>${esc(b.genre)}</td></tr>`).join('')}
     </tbody></table></div>` : ''}`;
   $('#impGo').disabled = !(p.books.length || p.to_read.length);
-};
+}
 $('#impGo').onclick = async () => {
   try {
     await api('/api/import/apply', { books: impData.books, to_read: impData.to_read });
@@ -1054,6 +1084,60 @@ $('#impGo').onclick = async () => {
     load();
   } catch (err) { toast(err.message, 6000); }
 };
+
+// ---------- Goodreads / StoryGraph / Hardcover ----------
+$$('.socImport').forEach(b => b.onclick = openImport);
+$$('.socExport').forEach(b => b.onclick = () => { openExport('all'); $('#expForm').format.value = 'goodreads'; expUpdate(); });
+let hcStatus = {}, hcTimer = null;
+async function loadHardcover() {
+  try { hcStatus = await api('/api/hardcover/status'); } catch (e) { return; }
+  renderHardcover();
+  const running = hcStatus.push && hcStatus.push.running;
+  clearTimeout(hcTimer);
+  if (running) hcTimer = setTimeout(loadHardcover, 2000);
+}
+function renderHardcover() {
+  const s = hcStatus, push = s.push || {};
+  if (!s.configured) {
+    $('#hcInfo').innerHTML = 'Esta versión de la app todavía no tiene activada la conexión con Hardcover. Mientras tanto, usa archivos: Hardcover importa el formato de Goodreads.';
+    $('#hcActions').innerHTML = '<button class="socExport2">⇩ Exportar para Hardcover</button>';
+    $('.socExport2').onclick = () => { openExport('all'); $('#expForm').format.value = 'goodreads'; expUpdate(); };
+    return;
+  }
+  if (!s.connected) {
+    $('#hcInfo').innerHTML = 'Conecta tu cuenta para traer tus libros de Hardcover o enviarle tu biblioteca. Se abrirá hardcover.app para que des permiso; la app nunca ve tu contraseña.';
+    $('#hcActions').innerHTML = '<button class="primary" id="hcLogin">Conectar con Hardcover</button>';
+    $('#hcLogin').onclick = async () => {
+      try {
+        const { url } = await api('/api/hardcover/login', {});
+        window.open(url, '_blank');
+        toast('Da permiso en la página de Hardcover y vuelve aquí.', 8000);
+        let n = 0; const poll = setInterval(async () => { n++; await loadHardcover(); if (hcStatus.connected || n > 90) { clearInterval(poll); if (hcStatus.connected) toast('Conectado con Hardcover'); } }, 2000);
+      } catch (err) { toast(err.message, 6000); }
+    };
+    return;
+  }
+  $('#hcInfo').innerHTML = `Conectado como <b>@${esc(s.username || '?')}</b>${s.connected_at ? ` desde ${esc(s.connected_at)}` : ''}.`;
+  $('#hcActions').innerHTML = `<button id="hcPull">⇧ Traer mis libros</button><button id="hcPush" ${push.running ? 'disabled' : ''}>⇩ Enviar mi biblioteca</button><button class="link danger" id="hcLogout">Desconectar</button>`;
+  $('#hcPull').onclick = async () => {
+    openImport(); $('#impResult').innerHTML = '<p class="hint">Leyendo tu biblioteca de Hardcover…</p>';
+    try { showPreview(await api('/api/hardcover/preview', {})); } catch (err) { $('#impResult').innerHTML = `<p style="color:var(--bad)">${esc(err.message)}</p>`; }
+  };
+  $('#hcPush').onclick = async () => {
+    const n = D.books.length + D.to_read.length, mins = Math.ceil(n * 2.2 / 60);
+    if (!confirm(`¿Enviar a Hardcover tus ${D.books.length} libros (como «Leído», con tus estrellas pasadas a 5) y los ${D.to_read.length} de «Por leer» (como «Quiero leer»)?\n\nLos que ya tengas en Hardcover se saltan. Cada libro se busca por título y autor y solo se añade si coincide bien. Tardará unos ${mins} minutos (Hardcover limita a 60 peticiones por minuto). Puedes seguir usando la app mientras tanto.`)) return;
+    try { await api('/api/hardcover/push', {}); loadHardcover(); } catch (err) { toast(err.message, 6000); }
+  };
+  $('#hcLogout').onclick = async () => { if (!confirm('¿Desconectar Hardcover de esta app?')) return; await api('/api/hardcover/logout', {}); loadHardcover(); };
+  if (push.total !== undefined && (push.running || push.finished_at)) {
+    const list = (title, arr) => arr && arr.length ? `<details style="margin-top:4px"><summary>${title} (${arr.length})</summary><div class="scroll" style="max-height:160px;padding:6px">${arr.map(esc).join('<br>')}</div></details>` : '';
+    $('#hcProgress').innerHTML = (push.running
+      ? `Enviando… ${push.done} de ${push.total || '?'} · ${esc(push.current || '')} <button class="link danger" id="hcCancel">Parar</button>`
+      : `Terminado a las ${esc(push.finished_at)}: <b>${(push.added || []).length}</b> añadidos, ${push.already || 0} ya estaban.`)
+      + list('Añadidos', push.added) + list('No encontrados en Hardcover (añádelos a mano)', push.not_found) + list('Errores', push.errors);
+    const c = $('#hcCancel'); if (c) c.onclick = () => api('/api/hardcover/cancel', {});
+  }
+}
 
 // ---------- export / backup ----------
 function openExport(what = 'all') {
@@ -1068,7 +1152,10 @@ function openExport(what = 'all') {
 function expUpdate() {
   const f = $('#expForm');
   $('#expSepL').style.display = f.format.value === 'csv' ? '' : 'none';
-  $('#expHint').textContent = f.format.value === 'csv'
+  $('#expDatesL').style.display = f.format.value === 'goodreads' ? '' : 'none';
+  $('#expHint').textContent = f.format.value === 'goodreads'
+    ? `Formato de Goodreads. Súbelo en Goodreads (My Books → Import and export), StoryGraph o Hardcover. Las estrellas se pasan de ${MAX()} a 5. Sin ISBN, cada web busca los libros por título y autor y puede no encontrar alguno.`
+    : f.format.value === 'csv'
     ? 'CSV: un archivo de texto con una sola tabla (sin la hoja Top ni la leyenda). Se abre con Excel, Google Sheets, Numbers…'
     : f.what.value === 'all' ? 'Excel con hojas: Libros, Top, Por leer y Leyenda.' : 'Excel con la tabla elegida.';
 }
@@ -1076,7 +1163,7 @@ $('#expForm').addEventListener('change', expUpdate);
 $('#expCancel').onclick = () => $('#expDlg').close();
 $('#expForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target, body = { format: f.format.value, sep: f.sep.value, what: f.what.value === 'to_read' ? 'to_read' : 'books' };
+  const f = e.target, body = { format: f.format.value, sep: f.sep.value, what: f.what.value === 'to_read' ? 'to_read' : 'books', approx_dates: f.approx_dates.checked };
   if (f.what.value === 'filtered') {
     body.ids = filtered().map(b => b.id);
     body.label = Object.entries(F).filter(([, v]) => v).map(([, v]) => v.replace('>=', 'min ').replace('∅', 'sin')).join(', ');
@@ -1141,6 +1228,7 @@ function renderSettings() {
   fillRename();
   renderFilterChoices();
   renderCardChoices();
+  if (!renderSettings.hc) { renderSettings.hc = true; loadHardcover(); }
   $('#rootPath').textContent = D.root || '';
   $('#appVersion').textContent = D.version || '';
   renderScale();

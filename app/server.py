@@ -303,11 +303,95 @@ def read_upload(name, data):
     return [(ws.title, [list(r) for r in ws.iter_rows(values_only=True)]) for ws in wb.worksheets]
 
 
+def from_five(x):
+    """Rating out of 5 (Goodreads, StoryGraph, Hardcover; may have decimals) -> this app's scale."""
+    try:
+        x = float(str(x).replace(",", ".") or 0)
+    except ValueError:
+        return ""
+    if x <= 0:
+        return ""
+    top = load_settings()["max_stars"]
+    return max(1, min(top, round(x * top / 5)))
+
+
+def to_five(r, halves=False):
+    """This app's rating -> out of 5 (whole stars, or halves for Hardcover)."""
+    r = to_int(r, 1, 10)
+    if not r:
+        return 0
+    x = r * 5 / load_settings()["max_stars"]
+    return max(0.5, round(x * 2) / 2) if halves else max(1, round(x))
+
+
+def year_of(*dates):
+    for d in dates:
+        m = re.search(r"(19|20)\d{2}", cell_text(d))
+        if m:
+            return m.group(0)
+    return ""
+
+
+def parse_social(rows):
+    """Goodreads ("Exclusive Shelf") or StoryGraph ("Read Status") library export -> (books, to_read, source)."""
+    head = [cell_text(h) for h in rows[0]]
+    idx = {h.strip().lower(): i for i, h in enumerate(head)}
+    if "exclusive shelf" in idx:
+        source = "Goodreads"
+    elif "read status" in idx:
+        source = "StoryGraph"
+    else:
+        return None
+
+    def g(row, *names):
+        for n in names:
+            i = idx.get(n.lower())
+            if i is not None and i < len(row):
+                v = cell_text(row[i])
+                if v:
+                    return v
+        return ""
+    exclusive = {"read", "to-read", "currently-reading", "did-not-finish", "dnf", "paused"}
+    books, to_read = [], []
+    for row in rows[1:]:
+        title = g(row, "Title")
+        if not title:
+            continue
+        author = g(row, "Author", "Authors")
+        shelf = g(row, "Exclusive Shelf", "Read Status").lower()
+        notes = " · ".join(x for x in (g(row, "Private Notes"), g(row, "My Review", "Review")) if x)
+        if source == "Goodreads":
+            tags = [t.strip() for t in g(row, "Bookshelves").split(",") if t.strip() and t.strip().lower() not in exclusive]
+            owned = to_int(g(row, "Owned Copies")) or 0
+            rating = from_five(g(row, "My Rating"))
+        else:
+            tags = [t.strip() for t in g(row, "Tags").split(",") if t.strip()]
+            owned = 1 if g(row, "Owned?").lower() in ("yes", "true", "1") else 0
+            rating = from_five(g(row, "Star Rating"))
+        if shelf == "read":
+            notes_year = year_of(*re.findall(r"Leído en ((?:19|20)\d{2})", notes))
+            notes = re.sub(r"Leído en (?:19|20)\d{2}\.\s*", "", notes).strip(" ·")  # our own export puts the year here
+            books.append({"title": title, "author": author, "rating": rating, "type": "BOOK",
+                          "year": year_of(g(row, "Date Read", "Last Date Read", "Dates Read"))
+                          or notes_year,
+                          "genre": ", ".join(tags), "notes": notes, "language": "", "form": ""})
+        elif shelf in ("to-read", "currently-reading"):
+            note = ("Leyendo ahora · " if shelf == "currently-reading" else "") + notes
+            to_read.append({"title": title, "author": author, "flag": "si" if owned else "", "notes": note.strip(" ·")})
+    return books, to_read, source
+
+
 def parse_sheets(sheets):
     books, to_read, skipped_sheets = [], [], []
     for title, rows in sheets:
         rows = [r for r in rows if any(cell_text(v) for v in r)]
         if not rows:
+            continue
+        social = parse_social(rows)
+        if social:
+            books += social[0]
+            to_read += social[1]
+            parse_sheets.source = social[2]
             continue
         sheet_plain = _plain(title)
         sheet_is_to_read = any(k in sheet_plain for k in ("porleer", "toread", "proximos", "pendiente"))
@@ -357,7 +441,12 @@ def parse_sheets(sheets):
 
 
 def import_preview(name, data):
+    parse_sheets.source = ""
     books, to_read, skipped = parse_sheets(read_upload(name, data))
+    return dedupe_preview(books, to_read, skipped, parse_sheets.source)
+
+
+def dedupe_preview(books, to_read, skipped=(), source=""):
     have = {norm_key(b["title"], b["author"]) for b in read_csv("books")}
     have_tr = {norm_key(b["title"], b["author"]) for b in read_csv("to_read")}
     new_b, dup_b, new_t, dup_t = [], 0, [], 0
@@ -375,7 +464,8 @@ def import_preview(name, data):
             continue
         have_tr.add(k)
         new_t.append(t)
-    return {"books": new_b, "books_dup": dup_b, "to_read": new_t, "to_read_dup": dup_t, "skipped_sheets": skipped}
+    return {"books": new_b, "books_dup": dup_b, "to_read": new_t, "to_read_dup": dup_t, "skipped_sheets": list(skipped),
+            "source": source}
 
 
 # ---------- Excel export / backups ----------
@@ -449,8 +539,51 @@ def make_workbook(books=None, title=None, only_to_read=False):
     return wb
 
 
-def make_export(ids=None, label=None, fmt="xlsx", what="books", sep=";"):
-    """fmt: xlsx | csv. what: books | to_read. ids: only these books (filtered list)."""
+GOODREADS_COLS = ["Book Id", "Title", "Author", "Author l-f", "Additional Authors", "ISBN", "ISBN13", "My Rating",
+                  "Average Rating", "Publisher", "Binding", "Number of Pages", "Year Published", "Original Publication Year",
+                  "Date Read", "Date Added", "Bookshelves", "Bookshelves with positions", "Exclusive Shelf", "My Review",
+                  "Spoiler", "Private Notes", "Read Count", "Owned Copies"]
+
+
+def make_goodreads_csv(path, books, include_to_read=True, approx_dates=False):
+    """Goodreads library-export format. Goodreads, StoryGraph and Hardcover can all import it."""
+    def author_lf(a):
+        parts = a.split()
+        return f"{parts[-1]}, {' '.join(parts[:-1])}" if len(parts) > 1 else a
+    today = datetime.now().strftime("%Y/%m/%d")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, GOODREADS_COLS)
+        w.writeheader()
+        for b in books:
+            author = "" if b["author"].startswith("*") else b["author"]
+            year = cell_text(b.get("year"))
+            notes = b.get("notes", "")
+            if year and not approx_dates:
+                notes = (f"Leído en {year}. " + notes).strip()
+            w.writerow({"Title": b["title"], "Author": author, "Author l-f": author_lf(author),
+                        "My Rating": to_five(b.get("rating")), "Date Read": f"{year}/12/31" if year and approx_dates else "",
+                        "Date Added": today, "Bookshelves": "read", "Exclusive Shelf": "read",
+                        "Private Notes": notes, "Read Count": 1, "Owned Copies": 0})
+        if include_to_read:
+            for t in read_csv("to_read"):
+                w.writerow({"Title": t["title"], "Author": t["author"], "Author l-f": author_lf(t["author"]),
+                            "My Rating": 0, "Date Added": (t.get("added") or "").replace("-", "/") or today,
+                            "Bookshelves": "to-read", "Exclusive Shelf": "to-read", "Private Notes": t.get("notes", ""),
+                            "Read Count": 0, "Owned Copies": 1 if t.get("owned") else 0})
+
+
+def make_export(ids=None, label=None, fmt="xlsx", what="books", sep=";", approx_dates=False):
+    """fmt: xlsx | csv | goodreads. what: books | to_read. ids: only these books (filtered list)."""
+    if fmt == "goodreads":
+        books = read_csv("books")
+        if ids is not None:
+            idset = {str(i) for i in ids}
+            books = [b for b in books if b["id"] in idset]
+        os.makedirs(EXPORT_DIR, exist_ok=True)
+        path = os.path.join(EXPORT_DIR, f"Libros Leidos {datetime.now():%Y-%m-%d %H%M} - para Goodreads StoryGraph Hardcover.csv")
+        make_goodreads_csv(path, books if what == "books" else [], include_to_read=ids is None or what == "to_read",
+                           approx_dates=approx_dates)
+        return path
     books = None
     if what == "books" and ids is not None:
         idset = {str(i) for i in ids}
@@ -658,6 +791,272 @@ def backup_if_due():
         pass
 
 
+# ---------- Hardcover (hardcover.app) ----------
+# OAuth "native app" flow with PKCE (https://docs.hardcover.app/api/oauth/getting-started-device/).
+# HARDCOVER_CLIENT_ID is the public id of the developer app registered on Hardcover (type "Mobile, desktop, or CLI",
+# redirect URI http://127.0.0.1/hardcover/callback). It is public by design (no secret). Settings can override it.
+HARDCOVER_CLIENT_ID = ""
+HC_AUTHORIZE = "https://hardcover.app/oauth2/authorize"
+HC_TOKEN = "https://api.hardcover.app/oauth2/token"
+HC_REVOKE = "https://api.hardcover.app/oauth2/revoke"
+HC_GRAPHQL = "https://api.hardcover.app/v1/graphql"
+HC_ISSUER = "https://api.hardcover.app"
+HC_SCOPES = "read:me read:library write:library read:catalog:search"
+HC_FILE = os.path.join(ROOT, "hardcover.json")   # tokens (never shown in the page, never in backups)
+hc_pending = {}      # state -> code_verifier while the user is on hardcover.app
+hc_lock = threading.Lock()
+hc_push_state = {"running": False}
+hc_last_call = [0.0]
+
+
+def hc_client_id():
+    return (load_settings().get("hardcover_client_id") or HARDCOVER_CLIENT_ID).strip()
+
+
+def hc_tokens():
+    try:
+        with open(HC_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def hc_save_tokens(t):
+    with open(HC_FILE, "w", encoding="utf-8") as f:
+        json.dump(t, f)
+    try:
+        os.chmod(HC_FILE, 0o600)
+    except OSError:
+        pass
+
+
+def hc_http(url, data=None, headers=None, form=False):
+    from urllib.request import Request, urlopen
+    from urllib.error import HTTPError
+    from urllib.parse import urlencode
+    h = {"User-Agent": f"LibrosLeidos/{VERSION} (desktop app)", "Accept": "application/json"}
+    h.update(headers or {})
+    body = None
+    if data is not None:
+        if form:
+            body = urlencode(data).encode()
+            h["Content-Type"] = "application/x-www-form-urlencoded"
+        else:
+            body = json.dumps(data).encode()
+            h["Content-Type"] = "application/json"
+    try:
+        with urlopen(Request(url, data=body, headers=h), timeout=40) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b"{}")
+        except ValueError:
+            return e.code, {}
+
+
+def hc_login_url(port):
+    import base64 as b64
+    import hashlib
+    import secrets
+    from urllib.parse import urlencode
+    state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
+    challenge = b64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    hc_pending[state] = verifier
+    return HC_AUTHORIZE + "?" + urlencode({
+        "response_type": "code", "client_id": hc_client_id(), "redirect_uri": f"http://127.0.0.1:{port}/hardcover/callback",
+        "state": state, "code_challenge": challenge, "code_challenge_method": "S256", "scope": HC_SCOPES})
+
+
+def hc_callback(query, port):
+    """Returns (ok, message) after the user comes back from hardcover.app."""
+    from urllib.parse import parse_qs
+    q = {k: v[0] for k, v in parse_qs(query).items()}
+    if q.get("error"):
+        return False, f"Hardcover no ha dado permiso ({q.get('error_description') or q['error']})."
+    verifier = hc_pending.pop(q.get("state", ""), None)
+    if not q.get("code") or not verifier:
+        return False, "La respuesta no coincide con la petición. Vuelve a pulsar «Conectar con Hardcover»."
+    if q.get("iss") and q["iss"] != HC_ISSUER:
+        return False, "La respuesta no viene de Hardcover."
+    st, tok = hc_http(HC_TOKEN, {"grant_type": "authorization_code", "code": q["code"], "code_verifier": verifier,
+                                 "redirect_uri": f"http://127.0.0.1:{port}/hardcover/callback", "client_id": hc_client_id()},
+                      form=True)
+    if st != 200 or not tok.get("access_token"):
+        return False, f"No se pudo completar la conexión ({tok.get('error_description') or tok.get('error') or st})."
+    hc_save_tokens({"access_token": tok["access_token"], "refresh_token": tok.get("refresh_token", ""),
+                    "connected_at": datetime.now().strftime("%Y-%m-%d %H:%M")})
+    try:
+        me = hc_me()
+        t = hc_tokens()
+        t.update({"user_id": me["id"], "username": me.get("username", "")})
+        hc_save_tokens(t)
+    except Exception:
+        pass
+    return True, "¡Conectado con Hardcover! Ya puedes cerrar esta pestaña y volver a Libros Leídos."
+
+
+def hc_refresh():
+    t = hc_tokens()
+    if not t.get("refresh_token"):
+        return False
+    st, tok = hc_http(HC_TOKEN, {"grant_type": "refresh_token", "refresh_token": t["refresh_token"],
+                                 "client_id": hc_client_id()}, form=True)
+    if st != 200 or not tok.get("access_token"):
+        return False
+    t["access_token"] = tok["access_token"]
+    t["refresh_token"] = tok.get("refresh_token", t["refresh_token"])
+    hc_save_tokens(t)
+    return True
+
+
+class HardcoverError(Exception):
+    pass
+
+
+def hc_gql(query, variables=None, _retry=True):
+    """One GraphQL call, spaced to stay under 60 requests/minute."""
+    t = hc_tokens()
+    if not t.get("access_token"):
+        raise HardcoverError("No estás conectado con Hardcover.")
+    wait = 1.05 - (time.time() - hc_last_call[0])
+    if wait > 0:
+        time.sleep(wait)
+    hc_last_call[0] = time.time()
+    st, res = hc_http(HC_GRAPHQL, {"query": query, "variables": variables or {}},
+                      {"Authorization": f"Bearer {t['access_token']}"})
+    if st == 401 and _retry and hc_refresh():
+        return hc_gql(query, variables, False)
+    if st == 401:
+        raise HardcoverError("La conexión con Hardcover ha caducado. Vuelve a conectar.")
+    if st == 429:
+        time.sleep(30)
+        if _retry:
+            return hc_gql(query, variables, False)
+    if st != 200 or res.get("errors"):
+        msg = res.get("errors") or res.get("error_description") or res.get("error") or st
+        raise HardcoverError(f"Hardcover respondió con un error: {str(msg)[:300]}")
+    return res.get("data") or {}
+
+
+def hc_me():
+    me = hc_gql("query { me { id username } }")["me"]
+    return me[0] if isinstance(me, list) else me
+
+
+def hc_library():
+    """All the user's books on Hardcover."""
+    t = hc_tokens()
+    uid = t.get("user_id") or hc_me()["id"]
+    q = """query($uid: Int!, $off: Int!) { user_books(where: {user_id: {_eq: $uid}}, order_by: {id: asc}, limit: 500, offset: $off) {
+      book_id status_id rating owned last_read_date first_read_date private_notes
+      book { title contributions { author { name } } } } }"""
+    out, off = [], 0
+    while True:
+        page = hc_gql(q, {"uid": uid, "off": off}).get("user_books") or []
+        out += page
+        if len(page) < 500:
+            return out
+        off += 500
+
+
+def hc_author(ub):
+    names = [c["author"]["name"] for c in (ub.get("book") or {}).get("contributions") or [] if c.get("author")]
+    return " y ".join(names[:2])
+
+
+def hc_preview():
+    books, to_read = [], []
+    for ub in hc_library():
+        title = (ub.get("book") or {}).get("title") or ""
+        if not title:
+            continue
+        status, author = ub.get("status_id"), hc_author(ub)
+        if status == 3:
+            books.append({"title": title, "author": author, "rating": from_five(ub.get("rating")), "type": "BOOK",
+                          "year": year_of(ub.get("last_read_date"), ub.get("first_read_date")), "genre": "",
+                          "notes": ub.get("private_notes") or "", "language": "", "form": ""})
+        elif status in (1, 2, 4):
+            note = {2: "Leyendo ahora", 4: "En pausa"}.get(status, "")
+            to_read.append({"title": title, "author": author, "flag": "si" if ub.get("owned") else "",
+                            "notes": " · ".join(x for x in (note, ub.get("private_notes") or "") if x)})
+    return dedupe_preview(books, to_read, source="Hardcover")
+
+
+def hc_find_book(title, author):
+    """Best match in Hardcover's catalogue, or None."""
+    clean_author = "" if author.startswith("*") else author
+    res = hc_gql("""query($q: String!) { search(query: $q, query_type: "Book", per_page: 5, page: 1) { results } }""",
+                 {"q": f"{title} {clean_author}".strip()})
+    results = (res.get("search") or {}).get("results") or {}
+    if isinstance(results, str):
+        try:
+            results = json.loads(results)
+        except ValueError:
+            results = {}
+    want_t = norm_key(title, "").strip("|")
+    surname = norm_key(clean_author.split(" y ")[0].split()[-1] if clean_author else "", "").strip("|")
+    for hit in results.get("hits") or []:
+        d = hit.get("document") or {}
+        names = norm_key(" ".join(d.get("author_names") or []), "").strip("|")
+        titles = [d.get("title", "")] + list(d.get("alternative_titles") or [])  # translated titles, when Hardcover has them
+        title_ok = False
+        for tt in titles:
+            got_t = norm_key(tt, "").strip("|")
+            if want_t and got_t and (got_t == want_t or got_t.startswith(want_t) or (want_t.startswith(got_t) and len(got_t) > 3)):
+                title_ok = True
+        author_ok = not surname or surname in names
+        if title_ok and author_ok:  # only confident matches: better "not found" than the wrong book
+            return d
+    return None
+
+
+def hc_push(ids=None, include_to_read=True):
+    """Background job: add the library (status Read) and Por leer (Want to Read) to Hardcover."""
+    st = hc_push_state
+    try:
+        existing = {norm_key((ub.get("book") or {}).get("title", ""), hc_author(ub).split(" y ")[0]) for ub in hc_library()}
+        books = read_csv("books")
+        if ids is not None:
+            books = [b for b in books if b["id"] in {str(i) for i in ids}]
+        jobs = [(b, 3) for b in books] + ([(t, 1) for t in read_csv("to_read")] if include_to_read else [])
+        st.update(total=len(jobs))
+        for item, status in jobs:
+            if st.get("cancel"):
+                break
+            st["done"] += 1
+            st["current"] = item["title"]
+            first_author = item["author"].split(" y ")[0]
+            if norm_key(item["title"], first_author) in existing or norm_key(item["title"], item["author"]) in existing:
+                st["already"] += 1
+                continue
+            try:
+                d = hc_find_book(item["title"], item["author"])
+                if not d:
+                    st["not_found"].append(f"{item['title']} — {item['author']}")
+                    continue
+                obj = {"book_id": int(d["id"]), "status_id": status}
+                r = to_five(item.get("rating"), halves=True) if status == 3 else 0
+                if r:
+                    obj["rating"] = r
+                if status == 1 and item.get("owned"):
+                    obj["owned"] = True
+                res = hc_gql("mutation($o: UserBookCreateInput!) { insert_user_book(object: $o) { id error } }", {"o": obj})
+                err = (res.get("insert_user_book") or {}).get("error")
+                if err:
+                    st["errors"].append(f"{item['title']}: {err}")
+                else:
+                    st["added"].append(f"{item['title']} → {d.get('title')} ({', '.join(d.get('author_names') or [])})")
+            except HardcoverError as e:
+                st["errors"].append(f"{item['title']}: {e}")
+                if "caducado" in str(e) or "No estás conectado" in str(e):
+                    break
+    except Exception as e:  # report, never crash the server
+        st["errors"].append(str(e))
+    finally:
+        st["running"] = False
+        st["finished_at"] = datetime.now().strftime("%H:%M")
+
+
 def open_path(path):
     """Open a folder (or file) with the system's file manager / default app."""
     if IS_WIN:
@@ -704,6 +1103,18 @@ class Handler(BaseHTTPRequestHandler):
             global last_ping
             last_ping = time.time()
             return self.send(200, {"ok": True, "app": "libros-leidos", "version": VERSION})
+        if self.path.startswith("/hardcover/callback"):
+            ok, msg = hc_callback(self.path.partition("?")[2], PORT)
+            page = (f"<!doctype html><meta charset='utf-8'><title>Libros Leídos · Hardcover</title>"
+                    f"<body style='font:16px system-ui;background:#121211;color:#f0efec;display:grid;place-items:center;height:90vh'>"
+                    f"<div style='max-width:460px;text-align:center'><div style='font-size:40px'>{'✅' if ok else '⚠️'}</div>"
+                    f"<p>{msg}</p></div>")
+            return self.send(200, page.encode("utf-8"), "text/html")
+        if self.path == "/api/hardcover/status":
+            t = hc_tokens()
+            return self.send(200, {"configured": bool(hc_client_id()), "connected": bool(t.get("access_token")),
+                                   "username": t.get("username", ""), "connected_at": t.get("connected_at", ""),
+                                   "push": {k: v for k, v in hc_push_state.items()}})
         if self.path == "/api/data":
             data = {k: read_csv(k) for k in FILES}
             data["settings"] = load_settings()
@@ -757,7 +1168,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"ok": True})
         if self.path == "/api/export":
             path = make_export(body.get("ids"), body.get("label"), body.get("format") or "xlsx",
-                               body.get("what") or "books", body.get("sep") or ";")
+                               body.get("what") or "books", body.get("sep") or ";", bool(body.get("approx_dates")))
             if not body.get("quiet"):
                 show_in_explorer(path)
             return self.send(200, {"message": f"Guardado en exports\\{os.path.basename(path)}", "path": path})
@@ -771,6 +1182,42 @@ class Handler(BaseHTTPRequestHandler):
             if failed:
                 msg += f" · ⚠ no se pudo copiar a: {', '.join(failed)}"
             return self.send(200, {"message": msg, "last_backup": last_backup(), "backup_folders": folder_status()})
+        if self.path == "/api/hardcover/login":
+            if not hc_client_id():
+                return self.send(400, {"error": "Esta versión de la app aún no tiene configurada la conexión con Hardcover."})
+            return self.send(200, {"url": hc_login_url(PORT)})
+        if self.path == "/api/hardcover/logout":
+            t = hc_tokens()
+            if t.get("access_token"):
+                try:
+                    hc_http(HC_REVOKE, {"token": t.get("refresh_token") or t["access_token"], "client_id": hc_client_id()}, form=True)
+                except Exception:
+                    pass
+            try:
+                os.remove(HC_FILE)
+            except OSError:
+                pass
+            return self.send(200, {"ok": True})
+        if self.path == "/api/hardcover/preview":
+            try:
+                return self.send(200, hc_preview())
+            except HardcoverError as e:
+                return self.send(400, {"error": str(e)})
+            except OSError as e:
+                return self.send(502, {"error": f"No se pudo conectar con Hardcover: {e}"})
+        if self.path == "/api/hardcover/push":
+            with hc_lock:
+                if hc_push_state.get("running"):
+                    return self.send(409, {"error": "Ya se están enviando libros."})
+                if body.get("cancel"):
+                    return self.send(200, {"ok": True})
+                hc_push_state.clear()
+                hc_push_state.update(running=True, done=0, total=0, already=0, added=[], not_found=[], errors=[], current="")
+            threading.Thread(target=hc_push, args=(body.get("ids"), bool(body.get("to_read", True))), daemon=True).start()
+            return self.send(200, {"ok": True})
+        if self.path == "/api/hardcover/cancel":
+            hc_push_state["cancel"] = True
+            return self.send(200, {"ok": True})
         if self.path == "/api/pick-folder":
             try:
                 return self.send(200, {"path": pick_folder()})

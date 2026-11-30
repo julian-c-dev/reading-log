@@ -16,3 +16,4 @@ packaging/dist/
 packaging/out/
 __pycache__/
 *.pyc
+hardcover.json
