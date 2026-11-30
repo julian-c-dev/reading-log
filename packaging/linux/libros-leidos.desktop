@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Libros Leídos
+Comment=Registro de los libros que has leído
+Exec="@DEST@/Libros Leidos"
+Icon=@DEST@/icon.png
+Terminal=false
+Categories=Office;Education;

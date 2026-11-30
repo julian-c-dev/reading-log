@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="es" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libros Leídos</title>
+<link rel="icon" href="/icon.ico">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f5f2; --surface: #fcfcfb; --surface-2: #f0efec; --border: #e2e0da;
+  --text: #0b0b0b; --text-2: #52514e; --muted: #8a8983;
+  --accent: #2a78d6; --accent-ink: #ffffff;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --star: #c98a00;
+  --good: #006300; --bad: #c42b2b; --warn-bg: #fff4d6; --warn-ink: #6b4b00;
+  --ok-bg: #e3f4e8; --ok-ink: #0c5a22; --grid: #e8e6e1;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --surface-2: #242422; --border: #383835;
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86;
+  --accent: #3987e5; --accent-ink: #ffffff;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --star: #f2b93b;
+  --good: #4cc94c; --bad: #ff7a7a; --warn-bg: #3a2f10; --warn-ink: #f5d27a;
+  --ok-bg: #16301e; --ok-ink: #8fe0a6; --grid: #2c2c2a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 16px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+header h1 { margin: 0; font-size: 18px; font-weight: 650; }
+header .sub { color: var(--text-2); font-size: 13px; }
+.hdr-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, input, textarea, button { font: inherit; color: inherit; }
+select, input, textarea { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+select { max-width: 220px; }
+button { cursor: pointer; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); padding: 6px 12px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.link { border: none; background: none; color: var(--accent); padding: 2px 6px; white-space: nowrap; }
+button.danger { color: var(--bad); }
+nav { display: flex; gap: 2px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--text-2); white-space: nowrap; }
+nav button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+nav .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--surface-2); color: var(--text-2); font-size: 11px; text-align: center; }
+main { padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
+section.tab { display: none; } section.tab.active { display: block; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.card h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.hint { color: var(--text-2); font-size: 13px; margin: 0 0 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .label { color: var(--text-2); font-size: 12px; }
+.tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .foot { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.toolbar .spacer { flex: 1; }
+.toolbar .hint { margin: 0; }
+#filters { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 16px; }
+#filters label.hidden { display: none; }
+#filters label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-2); }
+#filters input[type=search] { width: 220px; }
+#filters .count { font-size: 13px; color: var(--text-2); }
+#filters select.on, #filters input.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { color: var(--text-2); font-weight: 600; font-size: 12px; white-space: nowrap; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+th.sort { cursor: pointer; user-select: none; } th.sort:hover { color: var(--text); }
+th .arrow { color: var(--accent); }
+td.n, th.n { text-align: right; white-space: nowrap; }
+td.notes { color: var(--text-2); font-size: 12px; max-width: 300px; }
+td.title { font-weight: 550; }
+tr.grp td { background: var(--surface-2); font-weight: 600; font-size: 12px; color: var(--text-2); }
+tbody tr:not(.grp):hover td { background: var(--surface-2); }
+.f { cursor: pointer; } .f:hover { color: var(--accent); text-decoration: underline; }
+.stars { color: var(--star); letter-spacing: 1px; white-space: nowrap; font-size: 13px; }
+.stars .off { color: var(--border); }
+.tag { display: inline-block; border-radius: 10px; padding: 0 7px; margin: 0 3px 2px 0; font-size: 12px; background: var(--surface-2); color: var(--text-2); white-space: nowrap; cursor: pointer; }
+.tag:hover { color: var(--accent); }
+.pill { display: inline-block; border-radius: 10px; padding: 0 8px; font-size: 12px; white-space: nowrap; background: var(--surface-2); color: var(--text-2); }
+.pill.comic { background: var(--warn-bg); color: var(--warn-ink); }
+.pill.yes { background: var(--ok-bg); color: var(--ok-ink); }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-2); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); white-space: nowrap; display: none; z-index: 5; }
+.tip b { display: block; margin-bottom: 2px; }
+.catbars { display: grid; grid-template-columns: minmax(80px, max-content) 1fr auto; gap: 6px 12px; align-items: center; font-variant-numeric: tabular-nums; }
+.catbars .bar { height: 12px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 2px; }
+.catbars .lbl { color: var(--text-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; cursor: pointer; }
+.catbars .lbl:hover { color: var(--accent); }
+.catbars .v { font-size: 13px; color: var(--text-2); }
+.catbars .row { display: contents; }
+.catbars .row:hover .bar { filter: brightness(1.15); }
+dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 0; width: min(680px, calc(100vw - 32px)); }
+dialog select { max-width: none; }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+dialog form { padding: 20px; }
+dialog h3 { margin: 0 0 14px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; }
+.fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-2); }
+.fields label.wide { grid-column: 1 / -1; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; align-items: center; }
+button { white-space: nowrap; }
+.fchoices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
+.fchoices label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.fchoices small { color: var(--muted); }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.grid3 .card, .grid2 .card { margin-bottom: 0; }
+.grid2 + .grid3, .grid2 + .grid2, .grid3 + .grid2 { margin-top: 16px; }
+.tile .delta { font-size: 12px; margin-left: 6px; font-weight: 500; }
+.seg { display: flex; gap: 2px; height: 22px; border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
+.seg div { height: 100%; }
+.lg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-2); }
+.lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.welcome p { margin: 0 0 8px; }
+.recent { list-style: none; margin: 0; padding: 0; }
+.recent li { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.recent li:last-child { border-bottom: none; }
+.recent .yr { color: var(--muted); font-size: 12px; width: 36px; flex: none; }
+.recent .t { flex: 1; min-width: 0; }
+.recent .a { color: var(--text-2); font-size: 12px; }
+.kv2 { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
+.kv2 .k { color: var(--text-2); font-size: 13px; }
+.kv2 .v { font-weight: 550; }
+.kv2 .v small { color: var(--muted); font-weight: 400; }
+.actions .spacer { flex: 1; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; display: none; z-index: 20; max-width: 90vw; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; }
+.kv .k { color: var(--text-2); }
+.empty { color: var(--muted); padding: 24px; text-align: center; }
+.imp-sum { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; }
+.imp-sum div { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; }
+.imp-sum b { font-size: 20px; display: block; }
+.scroll { max-height: 300px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+@media (max-width: 600px) {
+  header, nav, main { padding-left: 16px; padding-right: 16px; }
+  .grid2 { grid-template-columns: 1fr; }
+}
+</style>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>📚 Libros Leídos</h1>
+    <div class="sub" id="sub">Cargando…</div>
+  </div>
+  <div class="hdr-actions">
+    <button class="primary" id="addBtn">+ Añadir libro</button>
+    <button id="importBtn" title="Añadir libros desde un Excel o CSV">⇧ Importar</button>
+    <button id="exportBtn" title="Guardar en Excel o CSV (carpeta exports)">⇩ Exportar</button>
+    <button id="backupBtn" title="Guardar ahora un backup en Excel">Backup</button>
+    <button id="themeBtn" title="Claro / oscuro">◐</button>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-tab="overview" class="active">Resumen</button>
+  <button data-tab="library">Biblioteca</button>
+  <button data-tab="stats">Estadísticas</button>
+  <button data-tab="top" id="topTabBtn">Top ★7</button>
+  <button data-tab="toread">Por leer <span class="badge" id="trBadge"></span></button>
+  <button data-tab="settings">Ajustes</button>
+</nav>
+<main>
+  <section class="tab active" id="tab-overview">
+    <div class="card welcome" id="ovWelcome" style="display:none">
+      <h2>👋 Bienvenido a Libros Leídos</h2>
+      <p>Aquí guardas los libros que has leído y ves tus estadísticas. Todo se queda en tu ordenador.</p>
+      <p>Para empezar:</p>
+      <div class="actions" style="justify-content:flex-start">
+        <button class="primary" id="welcomeAdd">+ Añadir mi primer libro</button>
+        <button id="welcomeImport">⇧ Importar desde Excel o CSV</button>
+      </div>
+      <p class="hint" style="margin-top:14px">Si ya tienes una lista en Excel, impórtala: la app reconoce columnas como Título, Autor, Año, Estrellas o Género.
+        En Ajustes puedes elegir de 5 a 10 estrellas y dónde guardar las copias de seguridad.</p>
+    </div>
+    <div class="tiles" id="ovTiles"></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Libros leídos por año</h2>
+        <p class="hint" id="ovYearHint"></p>
+        <div class="chart" id="ovYear"></div>
+      </div>
+      <div class="card">
+        <h2>Total acumulado</h2>
+        <p class="hint" id="ovCumHint">Cuántos libros llevabas leídos al final de cada año.</p>
+        <div class="chart" id="ovCum"></div>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card"><h2>Por década</h2><p class="hint">Libros y media de estrellas de cada década.</p><div class="chart" id="ovDecade"></div><div id="ovDecadeAvg" class="hint" style="margin-top:6px"></div></div>
+      <div class="card"><h2>Cómo los puntúas</h2><p class="hint">Reparto de estrellas.</p><div id="ovStars"></div></div>
+      <div class="card"><h2>Idiomas y tipo</h2><div id="ovLang"></div><div id="ovType"></div></div>
+      <div class="card"><h2>Autores favoritos</h2><p class="hint">Mejor media, con 2 o más libros.</p><div id="ovFav"></div></div>
+      <div class="card"><h2>Lo que más lees</h2><p class="hint">Géneros más frecuentes.</p><div id="ovGenres"></div></div>
+      <div class="card"><h2>Récords</h2><div class="kv2" id="ovRecords"></div></div>
+      <div class="card"><h2>Últimos leídos</h2><ul class="recent" id="ovRecent"></ul></div>
+      <div class="card"><h2>Por leer</h2><div id="ovToRead"></div></div>
+    </div>
+  </section>
+
+  <div id="filters" style="display:none">
+    <div class="toolbar" style="margin:0">
+      <label data-fk="q">Buscar<input type="search" id="fq" placeholder="Título, autor, género, notas…"></label>
+      <label data-fk="year">Año<select id="fyear"></select></label>
+      <label data-fk="decade">Década<select id="fdecade"></select></label>
+      <label data-fk="from">Desde año<input type="number" id="ffrom" style="width:90px" min="1900" max="2200"></label>
+      <label data-fk="to">Hasta año<input type="number" id="fto" style="width:90px" min="1900" max="2200"></label>
+      <label data-fk="author">Autor<select id="fauthor"></select></label>
+      <label data-fk="stars">Estrellas<select id="fstars"></select></label>
+      <label data-fk="form">Forma<select id="fform"></select></label>
+      <label data-fk="genre">Género<select id="fgenre"></select></label>
+      <label data-fk="lang">Idioma<select id="flang"></select></label>
+      <label data-fk="type">Tipo<select id="ftype"></select></label>
+      <label data-fk="notes">Notas<select id="fnotes"><option value="">Todas</option><option value="yes">Con notas</option><option value="no">Sin notas</option></select></label>
+      <button class="link" id="fclear">✕ Quitar filtros</button>
+      <span class="spacer"></span>
+      <span class="count" id="fcount"></span>
+    </div>
+  </div>
+
+  <section class="tab" id="tab-library">
+    <div class="card">
+      <div class="toolbar">
+        <label class="hint"><input type="checkbox" id="groupYear" checked> Agrupar por año</label>
+        <span class="hint">Pulsa un autor, año, género o forma para filtrar.</span>
+        <span class="spacer"></span>
+        <button id="exportFiltered" title="Guardar en Excel o CSV solo los libros que se ven ahora">⇩ Exportar esta lista</button>
+      </div>
+      <div class="tablewrap" id="libTable"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-stats">
+    <div class="tiles" id="tiles"></div>
+    <div class="card">
+      <h2>Libros leídos por año</h2>
+      <p class="hint">Pulsa una barra para ver los libros de ese año.</p>
+      <div class="chart" id="yearChart"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Por estrellas</h2><p class="hint">Según tu leyenda.</p><div id="starBars"></div></div>
+      <div class="card"><h2>Autores más leídos</h2><p class="hint">Autores con 2 o más libros.</p><div id="authorBars"></div></div>
+      <div class="card"><h2>Géneros</h2><p class="hint">Cada etiqueta separada por comas cuenta por separado. Los 20 más frecuentes.</p><div id="genreBars"></div></div>
+      <div class="card"><h2>Forma</h2><div id="formBars"></div></div>
+      <div class="card"><h2>Idioma</h2><div id="langBars"></div></div>
+      <div class="card"><h2>Media de estrellas por año</h2><p class="hint">Solo años con libros puntuados.</p><div class="chart" id="avgChart"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-top">
+    <div class="card">
+      <h2 id="topH1">Obras maestras</h2>
+      <p class="hint" id="topHint"></p>
+      <div class="tablewrap" id="topTable"></div>
+    </div>
+    <div class="card">
+      <h2 id="topH2"></h2>
+      <div class="tablewrap" id="top6Table"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-toread">
+    <div class="card">
+      <div class="toolbar">
+        <div><h2>Próximos títulos</h2><p class="hint" style="margin:0" id="trHint"></p></div>
+        <span class="spacer"></span>
+        <button class="primary" id="addTr">+ Añadir</button>
+      </div>
+      <div class="tablewrap" id="trTable"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-settings">
+    <div class="grid2">
+      <div class="card">
+        <h2>Backups en Excel</h2>
+        <p class="hint">La app guarda sola una copia completa en Excel cada cierto tiempo (al abrirla y cada hora comprueba si toca). Se guardan las 30 últimas en la carpeta <code>backups</code> y en cada carpeta de copia de abajo.</p>
+        <div class="kv">
+          <span class="k">Hacer backup cada</span>
+          <span><input type="number" id="backupDays" min="0" step="1" style="width:70px"> días <span class="hint">(0 = solo a mano)</span></span>
+          <span class="k">Último backup</span><span id="lastBackup">—</span>
+        </div>
+        <div class="actions" style="justify-content:flex-start">
+          <button class="primary" id="saveBackupDays">Guardar</button>
+          <button id="backupNow">Hacer backup ahora</button>
+          <button class="link" data-open="backups">Abrir carpeta backups</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Copias en la nube o en otro disco</h2>
+        <p class="hint">Cada backup se copia también a estas carpetas. Si eliges una carpeta de <b>Google Drive, OneDrive o Dropbox</b>, su programa la sube sola a internet (no hace falta darle tu contraseña a esta app). También vale un USB o disco externo.</p>
+        <div id="bfList"></div>
+        <div id="bfSuggest"></div>
+        <div class="toolbar" style="margin-top:10px">
+          <button id="bfPick">📁 Elegir otra carpeta…</button>
+          <input id="bfPath" placeholder="…o pega la ruta, p. ej. E:\Backups libros" style="flex:1;min-width:200px">
+          <button id="bfAdd">Añadir</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Importar y exportar</h2>
+        <p class="hint">Importar acepta <b>Excel (.xlsx) y CSV</b>: tu Excel original (Autor, Título, Idioma, Estrellas, …, Año), cualquier tabla con cabeceras (Título, Autor, Año…) y los archivos que exporta esta app. Los libros que ya están (mismo título y autor) se saltan.</p>
+        <div class="actions" style="justify-content:flex-start">
+          <button id="importBtn2">⇧ Importar Excel o CSV</button>
+          <button id="exportBtn2">⇩ Exportar (Excel o CSV)</button>
+          <button class="link" data-open="exports">Abrir carpeta exports</button>
+          <button class="link" data-open="data">Abrir carpeta data</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Qué estadísticas mostrar</h2>
+        <p class="hint">Quita las tarjetas que no te interesen del Resumen y de Estadísticas.</p>
+        <div id="cardChoices"></div>
+      </div>
+      <div class="card">
+        <h2>Filtros</h2>
+        <p class="hint">Elige qué filtros salen arriba en Biblioteca y Estadísticas. Al quitar uno, también se borra lo que tuviera puesto.</p>
+        <div id="filterChoices" class="fchoices"></div>
+      </div>
+      <div class="card">
+        <h2>Estrellas</h2>
+        <p class="hint">Escala de puntuación (de 5 a 10 estrellas) y qué significa cada nivel.</p>
+        <div class="toolbar">
+          <label>Escala <select id="maxStars"></select></label>
+          <label class="hint" style="margin:0"><input type="checkbox" id="convertStars" checked> Convertir mis puntuaciones a la nueva escala</label>
+          <button id="saveMaxStars">Cambiar escala</button>
+        </div>
+        <p class="hint" id="maxStarsHint"></p>
+        <div class="kv" id="legendEdit"></div>
+        <div class="actions" style="justify-content:flex-start"><button class="primary" id="saveLegend">Guardar leyenda</button></div>
+      </div>
+      <div class="card">
+        <h2>Tus datos</h2>
+        <p class="hint">Todo se guarda en este ordenador, en archivos que puedes abrir con Excel. Nada se envía a internet.</p>
+        <div class="kv"><span class="k">Carpeta</span><code id="rootPath" style="word-break:break-all"></code>
+          <span class="k">Versión</span><span id="appVersion"></span></div>
+        <div class="actions" style="justify-content:flex-start"><button class="link" data-open="root">Abrir carpeta de datos</button></div>
+      </div>
+      <div class="card">
+        <h2>Unificar valores</h2>
+        <p class="hint">Para corregir de golpe valores escritos de varias formas (p. ej. “Biografia” → “Biografía”). Cambia el valor en todos los libros.</p>
+        <div class="fields">
+          <label>Campo<select id="rnField">
+            <option value="form">Forma</option><option value="genre">Género (etiqueta)</option>
+            <option value="author">Autor</option><option value="language">Idioma</option></select></label>
+          <label>Valor actual<select id="rnFrom"></select></label>
+          <label>Nuevo valor<input id="rnTo" list="rnList"><datalist id="rnList"></datalist></label>
+        </div>
+        <div class="actions" style="justify-content:flex-start"><button class="primary" id="rnGo">Cambiar</button><span class="hint" id="rnInfo" style="margin:0"></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="bookDlg">
+  <form method="dialog" id="bookForm">
+    <h3 id="bookTitle">Libro</h3>
+    <div class="fields">
+      <label class="wide">Título<input name="title" required></label>
+      <label class="wide">Autor<input name="author" list="dlAuthors"></label>
+      <label>Año leído<input name="year" type="number" min="1900" max="2200"></label>
+      <label>Estrellas<select name="rating" id="ratingSel"></select></label>
+      <label>Idioma<input name="language" list="dlLangs"></label>
+      <label>Tipo<select name="type"><option value="BOOK">Libro</option><option value="COMIC">Cómic</option></select></label>
+      <label>Forma<input name="form" list="dlForms" placeholder="Novela, Ensayo…"></label>
+      <label class="wide">Género (separa con comas)<input name="genre" list="dlGenres"></label>
+      <label class="wide">Notas<textarea name="notes" rows="2"></textarea></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="danger" id="bookDel">Borrar</button>
+      <span class="spacer"></span>
+      <button type="button" id="bookCancel">Cancelar</button>
+      <button type="submit" class="primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="trDlg">
+  <form method="dialog" id="trForm">
+    <h3 id="trTitle">Por leer</h3>
+    <div class="fields">
+      <label class="wide">Título<input name="title" required></label>
+      <label class="wide">Autor<input name="author" list="dlAuthors"></label>
+      <label>¿Lo tengo?<select name="owned">
+        <option value="">No lo tengo</option><option value="fisico">Sí, en físico</option>
+        <option value="digital">Sí, en digital</option><option value="ambos">Sí, físico y digital</option>
+        <option value="si">Sí (sin especificar)</option></select></label>
+      <label class="wide">Notas<textarea name="notes" rows="2"></textarea></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="danger" id="trDel">Borrar</button>
+      <span class="spacer"></span>
+      <button type="button" id="trCancel">Cancelar</button>
+      <button type="submit" class="primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="impDlg">
+  <form method="dialog">
+    <h3>Importar desde Excel o CSV</h3>
+    <p class="hint">Elige un archivo .xlsx o .csv. Primero verás lo que se va a añadir; no se cambia nada hasta que pulses Importar. Un CSV cuyo nombre contenga “Por leer” va a la lista Por leer.</p>
+    <input type="file" id="impFile" accept=".xlsx,.xlsm,.csv,.txt">
+    <div id="impResult"></div>
+    <div class="actions">
+      <button type="button" id="impCancel">Cancelar</button>
+      <button type="button" class="primary" id="impGo" disabled>Importar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="expDlg">
+  <form method="dialog" id="expForm">
+    <h3>Exportar</h3>
+    <div class="fields">
+      <label class="wide">¿Qué quieres exportar?
+        <select name="what">
+          <option value="all">Toda la biblioteca</option>
+          <option value="filtered" id="expFilteredOpt">Solo la lista filtrada</option>
+          <option value="to_read">La lista “Por leer”</option>
+        </select></label>
+      <label>Formato
+        <select name="format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option></select></label>
+      <label id="expSepL">Separador CSV
+        <select name="sep"><option value=";">Punto y coma ; (Excel en español)</option><option value=",">Coma , (Excel en inglés, Google Sheets)</option><option value="&#9;">Tabulador</option></select></label>
+    </div>
+    <p class="hint" id="expHint" style="margin-top:12px"></p>
+    <div class="actions">
+      <button type="button" id="expCancel">Cancelar</button>
+      <button type="submit" class="primary">⇩ Exportar</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="dlAuthors"></datalist><datalist id="dlLangs"></datalist><datalist id="dlForms"></datalist><datalist id="dlGenres"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LANG = { SPA: 'Español', ENG: 'Inglés', POR: 'Portugués', FRA: 'Francés', ITA: 'Italiano', CAT: 'Catalán', GAL: 'Gallego', GER: 'Alemán', DEU: 'Alemán' };
+const TYPE = { BOOK: 'Libro', COMIC: 'Cómic' };
+const langName = c => LANG[c] || c || '—';
+const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+
+let D = { books: [], to_read: [], settings: { legend: {} } };
+let sort = { key: 'year', dir: -1 };
+const F = { q: '', year: '', decade: '', from: '', to: '', author: '', stars: '', form: '', genre: '', lang: '', type: '', notes: '' };
+const FILTER_NAMES = { q: 'Buscar', year: 'Año', decade: 'Década', from: 'Desde año', to: 'Hasta año', author: 'Autor', stars: 'Estrellas',
+  form: 'Forma', genre: 'Género', lang: 'Idioma', type: 'Tipo (libro / cómic)', notes: 'Con / sin notas' };
+const visibleFilters = () => D.settings.filters || ['q', 'year', 'author', 'stars', 'form', 'genre', 'lang', 'type'];
+
+function toast(msg, ms = 3000) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+const genres = b => (b.genre || '').split(',').map(s => s.trim()).filter(Boolean);
+const rating = b => parseInt(b.rating) || 0;
+const MAX = () => +D.settings.max_stars || 7;
+const levels = () => Array.from({ length: MAX() }, (_, i) => MAX() - i);
+function starsHtml(n, total = MAX()) {
+  if (!n) return '<span class="muted" style="color:var(--muted)">—</span>';
+  return `<span class="stars" title="${n}★ · ${esc(D.settings.legend[n] || '')}">${'★'.repeat(n)}<span class="off">${'★'.repeat(total - n)}</span></span>`;
+}
+
+async function load() {
+  D = await api('/api/data');
+  render();
+}
+
+// ---------- filters ----------
+function counts(list, fn) {
+  const m = new Map();
+  for (const b of list) for (const v of [].concat(fn(b))) if (v !== '' && v != null) m.set(v, (m.get(v) || 0) + 1);
+  return m;
+}
+function fillSelect(sel, allLabel, entries, value) {
+  sel.innerHTML = `<option value="">${allLabel}</option>` + entries.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  sel.value = entries.some(([v]) => String(v) === String(value)) ? value : '';
+  sel.classList.toggle('on', !!sel.value);
+}
+function buildFilters() {
+  const B = D.books;
+  const years = counts(B, b => b.year || '∅');
+  fillSelect($('#fyear'), 'Todos', [...years].filter(([y]) => y !== '∅').sort((a, b) => b[0] - a[0]).map(([y, n]) => [y, `${y} (${n})`])
+    .concat(years.has('∅') ? [['∅', `Sin año (${years.get('∅')})`]] : []), F.year);
+  const decades = counts(B, b => b.year ? Math.floor(b.year / 10) * 10 : '');
+  fillSelect($('#fdecade'), 'Todas', [...decades].sort((a, b) => b[0] - a[0]).map(([d, n]) => [String(d), `${d}s (${n})`]), F.decade);
+  $('#ffrom').classList.toggle('on', !!F.from); $('#fto').classList.toggle('on', !!F.to);
+  $('#fnotes').classList.toggle('on', !!F.notes);
+  const vis = visibleFilters();
+  $$('#filters [data-fk]').forEach(l => l.classList.toggle('hidden', !vis.includes(l.dataset.fk)));
+  const sortedCount = (m, lab = x => x) => [...m].sort((a, b) => collator.compare(a[0], b[0])).map(([v, n]) => [v, `${lab(v)} (${n})`]);
+  fillSelect($('#fauthor'), 'Todos', sortedCount(counts(B, b => b.author)), F.author);
+  const st = counts(B, b => rating(b) || '∅');
+  const stOpts = [];
+  for (const i of levels()) if (st.has(i)) stOpts.push([String(i), `${'★'.repeat(i)} (${st.get(i)})`]);
+  for (let i = MAX() - 1; i >= Math.ceil(MAX() / 2); i--) stOpts.push(['>=' + i, `${i} o más`]);
+  if (st.has('∅')) stOpts.push(['∅', `Sin puntuar (${st.get('∅')})`]);
+  fillSelect($('#fstars'), 'Todas', stOpts, F.stars);
+  fillSelect($('#fform'), 'Todas', sortedCount(counts(B, b => b.form)), F.form);
+  fillSelect($('#fgenre'), 'Todos', sortedCount(counts(B, genres)), F.genre);
+  fillSelect($('#flang'), 'Todos', sortedCount(counts(B, b => b.language), langName), F.lang);
+  fillSelect($('#ftype'), 'Todos', sortedCount(counts(B, b => b.type || 'BOOK'), t => TYPE[t] || t), F.type);
+  $('#fq').classList.toggle('on', !!F.q);
+  // datalists for the forms
+  const dl = (id, m) => $(id).innerHTML = [...m.keys()].sort(collator.compare).map(v => `<option value="${esc(v)}">`).join('');
+  dl('#dlAuthors', counts(B.concat(D.to_read), b => b.author)); dl('#dlLangs', counts(B, b => b.language));
+  dl('#dlForms', counts(B, b => b.form)); dl('#dlGenres', counts(B, genres));
+}
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function filtered() {
+  const q = norm(F.q);
+  return D.books.filter(b => {
+    if (q && !norm([b.title, b.author, b.genre, b.form, b.notes].join(' ')).includes(q)) return false;
+    if (F.year && (F.year === '∅' ? b.year : String(b.year) !== F.year)) return false;
+    if (F.decade && (!b.year || Math.floor(b.year / 10) * 10 !== +F.decade)) return false;
+    if (F.from && (!b.year || +b.year < +F.from)) return false;
+    if (F.to && (!b.year || +b.year > +F.to)) return false;
+    if (F.notes && (F.notes === 'yes') !== !!(b.notes || '').trim()) return false;
+    if (F.author && b.author !== F.author) return false;
+    if (F.stars) {
+      const r = rating(b);
+      if (F.stars === '∅' ? r : F.stars.startsWith('>=') ? r < +F.stars.slice(2) : r !== +F.stars) return false;
+    }
+    if (F.form && b.form !== F.form) return false;
+    if (F.genre && !genres(b).includes(F.genre)) return false;
+    if (F.lang && b.language !== F.lang) return false;
+    if (F.type && (b.type || 'BOOK') !== F.type) return false;
+    return true;
+  });
+}
+const filterIds = { q: 'fq', year: 'fyear', decade: 'fdecade', from: 'ffrom', to: 'fto', author: 'fauthor', stars: 'fstars',
+  form: 'fform', genre: 'fgenre', lang: 'flang', type: 'ftype', notes: 'fnotes' };
+for (const [k, id] of Object.entries(filterIds)) {
+  const el = document.getElementById(id);
+  el.addEventListener(k === 'q' ? 'input' : 'change', () => { F[k] = el.value; render(); });
+}
+function clearFilter(k) { F[k] = ''; const el = document.getElementById(filterIds[k]); if (el.tagName === 'INPUT') el.value = ''; }
+$('#fclear').onclick = () => { for (const k in F) clearFilter(k); render(); };
+function setFilter(k, v) {
+  if (!visibleFilters().includes(k)) D.settings.filters = Object.keys(FILTER_NAMES).filter(x => visibleFilters().includes(x) || x === k);
+  F[k] = String(v); const el = document.getElementById(filterIds[k]); if (el.tagName === 'INPUT') el.value = F[k];
+  $('#tabs [data-tab=library]').click(); window.scrollTo({ top: 0 });
+}
+function renderFilterChoices() {
+  const vis = visibleFilters();
+  $('#filterChoices').innerHTML = Object.entries(FILTER_NAMES).map(([k, n]) =>
+    `<label><input type="checkbox" data-fchoice="${k}" ${vis.includes(k) ? 'checked' : ''}> ${n}</label>`).join('');
+}
+// ---------- which stats cards are shown ----------
+const CARDS = {
+  'Resumen': { 'ov-tiles': ['Cifras principales', 'ovTiles'], 'ov-year': ['Libros por año', 'ovYear'], 'ov-cum': ['Total acumulado', 'ovCum'],
+    'ov-decade': ['Por década', 'ovDecade'], 'ov-stars': ['Cómo los puntúas', 'ovStars'], 'ov-lang': ['Idiomas y tipo', 'ovLang'],
+    'ov-fav': ['Autores favoritos', 'ovFav'], 'ov-genres': ['Lo que más lees', 'ovGenres'], 'ov-records': ['Récords', 'ovRecords'],
+    'ov-recent': ['Últimos leídos', 'ovRecent'], 'ov-toread': ['Por leer', 'ovToRead'] },
+  'Estadísticas': { 'st-tiles': ['Cifras principales', 'tiles'], 'st-year': ['Libros por año', 'yearChart'], 'st-stars': ['Por estrellas', 'starBars'],
+    'st-authors': ['Autores más leídos', 'authorBars'], 'st-genres': ['Géneros', 'genreBars'], 'st-form': ['Forma', 'formBars'],
+    'st-lang': ['Idioma', 'langBars'], 'st-avg': ['Media de estrellas por año', 'avgChart'] },
+};
+function applyCards() {
+  const hidden = D.settings.hidden_cards || [];
+  for (const group of Object.values(CARDS)) for (const [id, [, el]] of Object.entries(group)) {
+    const node = document.getElementById(el), box = node.classList.contains('tiles') ? node : node.closest('.card');
+    box.style.display = hidden.includes(id) ? 'none' : '';
+  }
+}
+function renderCardChoices() {
+  const hidden = D.settings.hidden_cards || [];
+  $('#cardChoices').innerHTML = Object.entries(CARDS).map(([g, cards]) => `<p class="hint" style="margin:8px 0 4px"><b>${g}</b></p><div class="fchoices">${
+    Object.entries(cards).map(([id, [name]]) => `<label><input type="checkbox" data-card="${id}" ${hidden.includes(id) ? '' : 'checked'}> ${name}</label>`).join('')}</div>`).join('');
+}
+$('#cardChoices').addEventListener('change', async () => {
+  const hidden_cards = $$('[data-card]').filter(c => !c.checked).map(c => c.dataset.card);
+  try { D.settings = await api('/api/settings', { hidden_cards }); applyCards(); toast('Guardado'); } catch (err) { toast(err.message, 6000); }
+});
+
+// ---------- star scale ----------
+function renderScale() {
+  if (document.activeElement !== $('#maxStars'))
+    $('#maxStars').innerHTML = [5, 6, 7, 8, 9, 10].map(n => `<option value="${n}" ${n === MAX() ? 'selected' : ''}>${n} estrellas</option>`).join('');
+  scaleHint();
+}
+function scaleHint() {
+  const n = +$('#maxStars').value, conv = $('#convertStars').checked;
+  if (n === MAX()) { $('#maxStarsHint').textContent = `Ahora puntúas de 1 a ${MAX()} estrellas.`; return; }
+  const ex = [MAX(), Math.ceil(MAX() / 2), 1].map(r => `${r}★ → ${Math.max(1, Math.min(n, Math.round(r * n / MAX())))}★`).join(', ');
+  const over = D.books.filter(b => rating(b) > n).length;
+  $('#maxStarsHint').textContent = conv ? `Se convertirán tus ${D.books.filter(rating).length} puntuaciones (${ex}) y la leyenda. Antes se guarda una copia.`
+    : over ? `⚠ Sin convertir: ${over} libros tienen más de ${n} estrellas y se quedarán en ${n}.` : `Tus puntuaciones no cambian; solo podrás usar hasta ${n} estrellas.`;
+}
+$('#maxStars').onchange = scaleHint; $('#convertStars').onchange = scaleHint;
+$('#saveMaxStars').onclick = async () => {
+  const n = +$('#maxStars').value;
+  if (n === MAX()) return toast(`Ya usas ${n} estrellas`);
+  if (!confirm(`¿Cambiar la escala de ${MAX()} a ${n} estrellas?\n\n${$('#maxStarsHint').textContent}`)) return;
+  try { await api('/api/settings', { max_stars: n, convert: $('#convertStars').checked }); await load(); toast(`Ahora puntúas de 1 a ${n} estrellas`); }
+  catch (err) { toast(err.message, 6000); }
+};
+
+$('#filterChoices').addEventListener('change', async () => {
+  const filters = $$('[data-fchoice]').filter(c => c.checked).map(c => c.dataset.fchoice);
+  for (const k in F) if (!filters.includes(k) && F[k]) clearFilter(k);
+  try { D.settings = await api('/api/settings', { filters }); render(); toast('Filtros guardados'); } catch (err) { toast(err.message, 6000); }
+});
+
+// ---------- render ----------
+function render() {
+  buildFilters();
+  const list = filtered();
+  const years = new Set(D.books.map(b => b.year).filter(Boolean));
+  $('#sub').textContent = `${D.books.length} libros en ${years.size} años · ${new Set(D.books.map(b => b.author)).size} autores · guardado en este ordenador`;
+  $('#fcount').textContent = list.length === D.books.length ? `${list.length} libros` : `${list.length} de ${D.books.length} libros`;
+  $('#trBadge').textContent = D.to_read.length || '';
+  renderLibrary(list);
+  applyCards();
+  renderStats(list);
+  renderOverview();
+  renderTop();
+  renderToRead();
+  renderSettings();
+}
+
+const COLS = [
+  { k: 'year', l: 'Año', n: true }, { k: 'title', l: 'Título' }, { k: 'author', l: 'Autor' }, { k: 'rating', l: 'Estrellas' },
+  { k: 'form', l: 'Forma' }, { k: 'genre', l: 'Género' }, { k: 'language', l: 'Idioma' }, { k: 'notes', l: 'Notas' },
+];
+function sortList(list) {
+  const { key, dir } = sort;
+  const v = b => key === 'rating' ? rating(b) : key === 'year' ? (parseInt(b.year) || 0) : (b[key] || '');
+  return list.slice().sort((a, b) => {
+    const x = v(a), y = v(b);
+    const c = typeof x === 'number' ? x - y : collator.compare(x, y);
+    return c * dir || collator.compare(a.author, b.author) || collator.compare(a.title, b.title);
+  });
+}
+function bookRow(b, cols = COLS) {
+  const cell = {
+    year: `<td class="n">${b.year ? `<span class="f" data-f="year" data-v="${b.year}">${b.year}</span>` : '<span style="color:var(--muted)">—</span>'}</td>`,
+    title: `<td class="title">${esc(b.title)} ${(b.type || 'BOOK') === 'COMIC' ? '<span class="pill comic">Cómic</span>' : ''}</td>`,
+    author: `<td><span class="f" data-f="author" data-v="${esc(b.author)}">${esc(b.author)}</span></td>`,
+    rating: `<td>${starsHtml(rating(b))}</td>`,
+    form: `<td>${b.form ? `<span class="f" data-f="form" data-v="${esc(b.form)}">${esc(b.form)}</span>` : ''}</td>`,
+    genre: `<td>${genres(b).map(g => `<span class="tag" data-f="genre" data-v="${esc(g)}">${esc(g)}</span>`).join('')}</td>`,
+    language: `<td><span class="f" data-f="lang" data-v="${esc(b.language)}" title="${esc(langName(b.language))}">${esc(b.language)}</span></td>`,
+    notes: `<td class="notes">${esc(b.notes)}</td>`,
+  };
+  return `<tr>${cols.map(c => cell[c.k]).join('')}<td class="n"><button class="link" data-edit="${b.id}">Editar</button></td></tr>`;
+}
+function bookTable(list, { sortable = false, group = false } = {}) {
+  if (!list.length) return D.books.length ? '<div class="empty">No hay libros con estos filtros.</div>'
+    : '<div class="empty">Todavía no hay libros. Pulsa <b>+ Añadir libro</b> o <b>⇧ Importar</b> arriba.</div>';
+  const head = COLS.map(c => sortable
+    ? `<th class="sort ${c.n ? 'n' : ''}" data-sort="${c.k}">${c.l} ${sort.key === c.k ? `<span class="arrow">${sort.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`
+    : `<th class="${c.n ? 'n' : ''}">${c.l}</th>`).join('');
+  let body = '', last = null;
+  for (const b of list) {
+    if (group) {
+      const g = b.year || 'Sin año';
+      if (g !== last) {
+        const items = list.filter(x => (x.year || 'Sin año') === g);
+        const rated = items.filter(rating);
+        const avg = rated.length ? (rated.reduce((s, x) => s + rating(x), 0) / rated.length).toFixed(1) : '—';
+        body += `<tr class="grp"><td colspan="${COLS.length + 1}">${g} · ${items.length} ${items.length === 1 ? 'libro' : 'libros'} · media ${avg}★</td></tr>`;
+        last = g;
+      }
+    }
+    body += bookRow(b);
+  }
+  return `<table><thead><tr>${head}<th></th></tr></thead><tbody>${body}</tbody></table>`;
+}
+function renderLibrary(list) {
+  const sorted = sortList(list);
+  $('#libTable').innerHTML = bookTable(sorted, { sortable: true, group: $('#groupYear').checked && sort.key === 'year' });
+}
+$('#groupYear').onchange = () => render();
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-sort]');
+  if (s) { const k = s.dataset.sort; sort = { key: k, dir: sort.key === k ? -sort.dir : (k === 'year' || k === 'rating' ? -1 : 1) }; render(); return; }
+  const f = e.target.closest('[data-f]');
+  if (f) { setFilter(f.dataset.f, f.dataset.v); return; }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { openBook(D.books.find(b => String(b.id) === ed.dataset.edit)); return; }
+  const op = e.target.closest('[data-open]');
+  if (op) api('/api/open', { folder: op.dataset.open }).catch(err => toast(err.message));
+});
+
+// ---------- stats ----------
+function catBars(el, entries, { filterKey, label = x => x, color = 'var(--s1)', max } = {}) {
+  if (!entries.length) { el.innerHTML = '<div class="empty">Sin datos</div>'; return; }
+  const top = max || Math.max(...entries.map(e => e[1]));
+  el.innerHTML = `<div class="catbars">${entries.map(([k, n, extra]) =>
+    `<div class="row" title="${esc(label(k))}: ${n}${extra ? ' · ' + esc(extra) : ''}">
+      <span class="lbl" ${filterKey ? `data-f="${filterKey}" data-v="${esc(k)}"` : ''}>${label(k)}</span>
+      <div><div class="bar" style="width:${(n / top * 100).toFixed(1)}%;background:${color}"></div></div>
+      <span class="v">${n}</span></div>`).join('')}</div>`;
+}
+function renderStats(list) {
+  if (!$('#tab-stats').classList.contains('active')) return;
+  const rated = list.filter(rating);
+  const avg = rated.length ? rated.reduce((s, b) => s + rating(b), 0) / rated.length : 0;
+  const yearsC = counts(list, b => b.year);
+  const bestYear = [...yearsC].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+  const thisYear = D.today.slice(0, 4);
+  const authorsC = counts(list, b => b.author);
+  const topAuthor = [...authorsC].filter(([a]) => !a.startsWith('*')).sort((a, b) => b[1] - a[1])[0];
+  const tiles = [
+    ['Libros', list.length, `${list.filter(b => b.type === 'COMIC').length} cómics`],
+    [`Leídos en ${thisYear}`, yearsC.get(thisYear) || 0, yearsC.get(String(thisYear - 1)) != null ? `${yearsC.get(String(thisYear - 1))} en ${thisYear - 1}` : ''],
+    ['Media de estrellas', avg ? avg.toFixed(2) + '★' : '—', `${rated.length} puntuados`],
+    ['Obras maestras', list.filter(b => rating(b) === MAX()).length, `${MAX()} estrellas`],
+    ['Autores', authorsC.size, topAuthor ? `Más leído: ${topAuthor[0]} (${topAuthor[1]})` : ''],
+    ['Mejor año', bestYear ? bestYear[0] : '—', bestYear ? `${bestYear[1]} libros` : ''],
+  ];
+  $('#tiles').innerHTML = tiles.map(([l, v, f]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="foot" title="${esc(f)}">${esc(f)}</div></div>`).join('');
+
+  // years axis: continuous from first to last year
+  const ys = [...yearsC.keys()].map(Number).sort((a, b) => a - b);
+  const years = ys.length ? Array.from({ length: ys[ys.length - 1] - ys[0] + 1 }, (_, i) => ys[0] + i) : [];
+  barChart($('#yearChart'), years.map(y => ({ x: y, v: yearsC.get(String(y)) || 0, tip: `${yearsC.get(String(y)) || 0} libros` })), { onClick: y => setFilter('year', y) });
+  const avgPts = years.map(y => {
+    const r = list.filter(b => String(b.year) === String(y) && rating(b));
+    return { x: y, v: r.length ? r.reduce((s, b) => s + rating(b), 0) / r.length : null, n: r.length };
+  });
+  barChart($('#avgChart'), avgPts.map(p => ({ x: p.x, v: p.v, tip: p.v == null ? 'Sin puntuar' : `${p.v.toFixed(2)}★ (${p.n} libros)` })), { yMax: MAX(), color: 'var(--star)', decimals: 1, onClick: y => setFilter('year', y), height: 200 });
+
+  const sc = counts(list, rating);
+  catBars($('#starBars'), levels().filter(i => sc.get(i)).map(i => [i, sc.get(i), D.settings.legend[i]]),
+    { filterKey: 'stars', label: i => `<span class="stars">${'★'.repeat(i)}</span> <span style="font-size:12px">${esc(D.settings.legend[i] || '')}</span>`, color: 'var(--star)' });
+  catBars($('#authorBars'), [...authorsC].filter(e => e[1] > 1).sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0])).slice(0, 20), { filterKey: 'author', label: esc });
+  catBars($('#genreBars'), [...counts(list, genres)].sort((a, b) => b[1] - a[1]).slice(0, 20), { filterKey: 'genre', label: esc, color: 'var(--s3)' });
+  catBars($('#formBars'), [...counts(list, b => b.form || '')].sort((a, b) => b[1] - a[1]), { filterKey: 'form', label: esc, color: 'var(--s2)' });
+  catBars($('#langBars'), [...counts(list, b => b.language)].sort((a, b) => b[1] - a[1]), { filterKey: 'lang', label: c => esc(langName(c)) });
+}
+
+// ---------- overview ----------
+const avgOf = list => { const r = list.filter(rating); return r.length ? r.reduce((s, b) => s + rating(b), 0) / r.length : 0; };
+const LANG_COLOR = { SPA: 'var(--s1)', ENG: 'var(--s2)', POR: 'var(--s3)' };
+function segBar(entries, colorOf, labelOf) {
+  const total = entries.reduce((s, e) => s + e[1], 0);
+  const pct = n => n / total < 0.01 ? '<1%' : Math.round(n / total * 100) + '%';
+  return `<div class="seg">${entries.map(([k, n]) => `<div title="${esc(labelOf(k))}: ${n} (${pct(n)})" style="flex:${n};background:${colorOf(k)}"></div>`).join('')}</div>
+    <div class="lg">${entries.map(([k, n]) => `<span><i style="background:${colorOf(k)}"></i>${esc(labelOf(k))} · <b>${n}</b> (${pct(n)})</span>`).join('')}</div>`;
+}
+function renderOverview() {
+  if (!$('#tab-overview').classList.contains('active')) return;
+  const B = D.books, thisYear = +D.today.slice(0, 4);
+  const empty = !B.length;
+  $('#ovWelcome').style.display = empty ? '' : 'none';
+  $$('#tab-overview > .grid2, #tab-overview > .grid3').forEach(el => el.style.display = empty ? 'none' : '');
+  if (empty) { $('#ovTiles').style.display = 'none'; return; }
+  applyCards();
+  const yc = counts(B, b => b.year);
+  const years = [...yc.keys()].map(Number).sort((a, b) => a - b);
+  const span = years.length ? Array.from({ length: years[years.length - 1] - years[0] + 1 }, (_, i) => years[0] + i) : [];
+  const perYear = span.length ? B.filter(b => b.year).length / span.length : 0;
+  const now = yc.get(String(thisYear)) || 0, prev = yc.get(String(thisYear - 1)) || 0;
+  const delta = now - prev;
+  const own = D.to_read.filter(t => t.owned).length;
+  const tiles = [
+    ['Libros leídos', B.length, `desde ${years[0] || '—'} · ${B.filter(b => b.type === 'COMIC').length} cómics`],
+    [`En ${thisYear}`, `${now}<span class="delta" style="color:${delta > 0 ? 'var(--good)' : delta < 0 ? 'var(--bad)' : 'var(--muted)'}">${delta > 0 ? '▲ ' + delta : delta < 0 ? '▼ ' + -delta : '= igual'}</span>`, `${prev} en ${thisYear - 1}`],
+    ['Media al año', perYear.toFixed(1), `en ${span.length} años`],
+    ['Media de estrellas', avgOf(B).toFixed(2) + '★', `${B.filter(rating).length} puntuados`],
+    ['Obras maestras', B.filter(b => rating(b) === MAX()).length, `${MAX()} estrellas`],
+    ['Autores distintos', counts(B, b => b.author).size, `${counts(B, genres).size} géneros`],
+    ['Por leer', D.to_read.length, `ya tienes ${own}`],
+  ];
+  $('#ovTiles').innerHTML = tiles.map(([l, v, f]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="foot" title="${esc(f)}">${esc(f)}</div></div>`).join('');
+
+  $('#ovYearHint').textContent = `La línea discontinua es tu media: ${perYear.toFixed(1)} libros al año. Pulsa una barra para ver esos libros.`;
+  barChart($('#ovYear'), span.map(y => ({ x: y, v: yc.get(String(y)) || 0, tip: `${yc.get(String(y)) || 0} libros` })),
+    { onClick: y => setFilter('year', y), refLine: perYear });
+  let acc = 0;
+  const noYear = B.filter(b => !b.year).length;
+  $('#ovCumHint').textContent = 'Cuántos libros llevabas leídos al final de cada año' + (noYear ? ` (sin contar los ${noYear} que no tienen año, como los cómics).` : '.');
+  lineChart($('#ovCum'), span.map(y => { acc += yc.get(String(y)) || 0; return { x: y, v: acc, tip: `${acc} libros en total (+${yc.get(String(y)) || 0})` }; }));
+
+  const dec = new Map();
+  for (const b of B) if (b.year) { const d = Math.floor(b.year / 10) * 10; (dec.get(d) || dec.set(d, []).get(d)).push(b); }
+  const decs = [...dec].sort((a, b) => a[0] - b[0]);
+  barChart($('#ovDecade'), decs.map(([d, l]) => ({ x: d + 's', v: l.length, tip: `${l.length} libros · media ${avgOf(l).toFixed(2)}★`, d })),
+    { onClick: x => setFilter('decade', parseInt(x)), height: 180 });
+  $('#ovDecadeAvg').innerHTML = decs.map(([d, l]) => `${d}s: <b>${avgOf(l).toFixed(2)}★</b>`).join(' · ');
+
+  const sc = counts(B, rating);
+  catBars($('#ovStars'), levels().filter(i => sc.get(i)).map(i => [i, sc.get(i), D.settings.legend[i]]),
+    { filterKey: 'stars', label: i => `<span class="stars">${'★'.repeat(i)}</span>`, color: 'var(--star)' });
+
+  const lc = [...counts(B, b => b.language)].sort((a, b) => b[1] - a[1]);
+  $('#ovLang').innerHTML = segBar(lc, k => LANG_COLOR[k] || 'var(--muted)', langName);
+  const tc = [...counts(B, b => b.type || 'BOOK')].sort((a, b) => b[1] - a[1]);
+  $('#ovType').innerHTML = '<div style="margin-top:14px"></div>' + segBar(tc, k => k === 'COMIC' ? 'var(--s2)' : 'var(--s1)', k => TYPE[k] || k);
+
+  const byAuthor = new Map();
+  for (const b of B) if (b.author && !b.author.startsWith('*') && rating(b)) (byAuthor.get(b.author) || byAuthor.set(b.author, []).get(b.author)).push(b);
+  const fav = [...byAuthor].filter(([, l]) => l.length >= 2).map(([a, l]) => [a, avgOf(l), l.length])
+    .sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8);
+  $('#ovFav').innerHTML = fav.length ? `<table><tbody>${fav.map(([a, avg, n]) => `<tr><td><span class="f" data-f="author" data-v="${esc(a)}">${esc(a)}</span></td>
+    <td class="n" style="color:var(--muted)">${n} libros</td><td class="n"><span class="stars">${avg.toFixed(1)}★</span></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Sin datos</div>';
+
+  catBars($('#ovGenres'), [...counts(B, genres)].sort((a, b) => b[1] - a[1]).slice(0, 10), { filterKey: 'genre', label: esc, color: 'var(--s3)' });
+
+  const best = [...yc].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+  const yAvg = span.map(y => [y, B.filter(b => String(b.year) === String(y))]).filter(([, l]) => l.filter(rating).length >= 3)
+    .map(([y, l]) => [y, avgOf(l)]).sort((a, b) => b[1] - a[1])[0];
+  const topAuthor = [...counts(B, b => b.author)].filter(([a]) => !a.startsWith('*')).sort((a, b) => b[1] - a[1])[0];
+  const topForm = [...counts(B, b => b.form)].sort((a, b) => b[1] - a[1])[0];
+  let streak = 0, run = 0;
+  for (const y of span) { run = yc.get(String(y)) ? run + 1 : 0; streak = Math.max(streak, run); }
+  const first = B.filter(b => b.year).slice().sort((a, b) => a.year - b.year || a.id - b.id)[0];
+  const rec = [
+    ['Año con más libros', best ? `${best[0]} <small>(${best[1]} libros)</small>` : '—'],
+    ['Año mejor puntuado', yAvg ? `${yAvg[0]} <small>(${yAvg[1].toFixed(2)}★ de media)</small>` : '—'],
+    ['Autor más leído', topAuthor ? `${esc(topAuthor[0])} <small>(${topAuthor[1]} libros)</small>` : '—'],
+    ['Forma más leída', topForm ? `${esc(topForm[0])} <small>(${Math.round(topForm[1] / B.length * 100)}%)</small>` : '—'],
+    ['Años seguidos leyendo', `${streak} <small>años</small>`],
+    ['Primer libro apuntado', first ? `${esc(first.title)} <small>(${first.year})</small>` : '—'],
+  ];
+  $('#ovRecords').innerHTML = rec.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+
+  const recent = B.filter(b => b.year).slice().sort((a, b) => b.year - a.year || b.id - a.id).slice(0, 8);
+  $('#ovRecent').innerHTML = recent.map(b => `<li><span class="yr">${b.year}</span><span class="t">${esc(b.title)}<br><span class="a">${esc(b.author)}</span></span>${starsHtml(rating(b))}</li>`).join('');
+
+  const ownedC = counts(D.to_read, t => t.owned || 'no');
+  const OWN_L = { fisico: 'Físico', digital: 'Digital', ambos: 'Físico y digital', si: 'Lo tengo (sin formato)', no: 'No lo tengo' };
+  const OWN_C = { fisico: 'var(--s1)', digital: 'var(--s3)', ambos: 'var(--s2)', si: 'var(--star)', no: 'var(--border)' };
+  $('#ovToRead').innerHTML = !D.to_read.length ? '<div class="empty">Lista vacía</div>' :
+    `<p class="hint">${D.to_read.length} títulos en la lista.</p>` + segBar(['fisico', 'digital', 'ambos', 'si', 'no'].filter(k => ownedC.get(k)).map(k => [k, ownedC.get(k)]), k => OWN_C[k], k => OWN_L[k]) +
+    `<ul class="recent" style="margin-top:10px">${D.to_read.slice(0, 5).map(t => `<li><span class="t">${esc(t.title)}<br><span class="a">${esc(t.author)}</span></span></li>`).join('')}</ul>`;
+}
+
+function lineChart(el, pts, { color = 'var(--s1)', height = 240 } = {}) {
+  const W = Math.max(el.clientWidth || 600, 300), H = height, m = { l: 38, r: 10, t: 10, b: 24 };
+  if (!pts.length) { el.innerHTML = '<div class="empty">Sin datos</div>'; return; }
+  const max = Math.max(1, ...pts.map(p => p.v));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500].find(s => max / s <= 6) || 1000;
+  const top = Math.ceil(max / step) * step;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const x = i => m.l + (pts.length === 1 ? iw / 2 : i / (pts.length - 1) * iw), y = v => m.t + ih - v / top * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">`;
+  for (let v = 0; v <= top; v += step) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const every = Math.ceil(pts.length / Math.floor(iw / 40));
+  pts.forEach((p, i) => { if (i % every === 0 || i === pts.length - 1) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">'${String(p.x).slice(2)}</text>`; });
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.v)}`).join(' ');
+  s += `<path d="${d} L${x(pts.length - 1)},${y(0)} L${x(0)},${y(0)} Z" fill="${color}" fill-opacity=".10"/>`;
+  s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+  const last = pts[pts.length - 1];
+  s += `<circle cx="${x(pts.length - 1)}" cy="${y(last.v)}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"/>`;
+  s += `<text x="${x(pts.length - 1) - 8}" y="${y(last.v) - 8}" text-anchor="end" style="fill:var(--text);font-weight:600">${last.v}</text>`;
+  s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>`;
+  s += `<circle class="dot" r="5" fill="${color}" stroke="var(--surface)" stroke-width="2" style="display:none"/>`;
+  s += `<rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip"></div>`;
+  el.innerHTML = s;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = el.querySelector('.xh'), dot = el.querySelector('.dot');
+  const hit = el.querySelector('.hit');
+  hit.addEventListener('mousemove', e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((px - m.l) / iw * (pts.length - 1))));
+    const p = pts[i];
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.style.display = '';
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(p.v)); dot.style.display = '';
+    tip.innerHTML = `<b>${p.x}</b>${esc(p.tip)}`; tip.style.display = 'block';
+    tip.style.left = Math.min(Math.max(0, x(i) - tip.offsetWidth / 2), W - tip.offsetWidth) + 'px'; tip.style.top = '-8px';
+  });
+  hit.addEventListener('mouseleave', () => { xh.style.display = dot.style.display = tip.style.display = 'none'; });
+}
+
+function barChart(el, pts, { yMax, color = 'var(--s1)', decimals = 0, onClick, height = 240, refLine } = {}) {
+  const W = Math.max(el.clientWidth || 600, 300), H = height, m = { l: 34, r: 8, t: 10, b: 24 };
+  if (!pts.length) { el.innerHTML = '<div class="empty">Sin datos</div>'; return; }
+  const max = yMax || Math.max(1, ...pts.map(p => p.v || 0));
+  const step = max <= 8 ? 1 : max <= 20 ? 5 : 10;
+  const top = yMax || Math.ceil(max / step) * step;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / pts.length, gap = Math.min(6, Math.max(2, bw * .25));
+  const y = v => m.t + ih - v / top * ih;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">`;
+  for (let v = 0; v <= top; v += step) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const every = Math.ceil(pts.length / Math.floor(iw / 40));
+  pts.forEach((p, i) => {
+    const x = m.l + i * bw;
+    if (p.v) {
+      const h = Math.max(1, ih - (y(p.v) - m.t)), r = Math.min(4, (bw - gap) / 2, h);
+      const x0 = x + gap / 2, w = bw - gap, y0 = y(p.v), yb = m.t + ih;
+      s += `<path d="M${x0},${yb} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + w - r} Q${x0 + w},${y0} ${x0 + w},${y0 + r} V${yb} Z" fill="${color}"/>`;
+    }
+    if (i % every === 0) s += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${String(p.x).length === 4 && pts.length > 12 ? "'" + String(p.x).slice(2) : p.x}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${x}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent" style="cursor:${onClick ? 'pointer' : 'default'}"/>`;
+  });
+  if (refLine) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(refLine)}" y2="${y(refLine)}" stroke="var(--text-2)" stroke-dasharray="5 4" stroke-width="1.5" pointer-events="none"/>
+    <text x="${W - m.r}" y="${y(refLine) - 5}" text-anchor="end" style="fill:var(--text)">media ${refLine.toFixed(1)}</text>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="var(--border)"/></svg><div class="tip"></div>`;
+  el.innerHTML = s;
+  const tip = el.querySelector('.tip');
+  el.querySelectorAll('.hit').forEach(r => {
+    const p = pts[+r.dataset.i];
+    r.addEventListener('mouseenter', () => {
+      r.setAttribute('fill', 'var(--text)'); r.setAttribute('fill-opacity', '.06');
+      tip.innerHTML = `<b>${p.x}</b>${esc(p.tip)}`; tip.style.display = 'block';
+      const bx = +r.getAttribute('x') + +r.getAttribute('width') / 2;
+      tip.style.left = Math.min(Math.max(0, bx - tip.offsetWidth / 2), W - tip.offsetWidth) + 'px'; tip.style.top = '-8px';
+    });
+    r.addEventListener('mouseleave', () => { r.setAttribute('fill', 'transparent'); tip.style.display = 'none'; });
+    if (onClick) r.addEventListener('click', () => onClick(p.x));
+  });
+}
+
+// ---------- top ----------
+function renderTop() {
+  const t7 = sortList(D.books.filter(b => rating(b) === MAX()));
+  const t6 = sortList(D.books.filter(b => rating(b) === MAX() - 1));
+  $('#topTabBtn').textContent = `Top ★${MAX()}`;
+  $('#topH1').textContent = `${'★'.repeat(MAX())} ${D.settings.legend[MAX()] || 'Máxima puntuación'}`;
+  $('#topH2').textContent = `${'★'.repeat(MAX() - 1)} ${D.settings.legend[MAX() - 1] || ''}`;
+  $('#topHint').textContent = `${t7.length} libros`;
+  $('#topTable').innerHTML = bookTable(t7);
+  $('#top6Table').innerHTML = bookTable(t6);
+}
+
+// ---------- to read ----------
+const OWNED = { fisico: '📕 Físico', digital: '📱 Digital', ambos: '📕📱 Físico y digital', si: 'Sí · ¿formato?' };
+const ownedPill = o => !o ? '<span style="color:var(--muted)">No</span>'
+  : `<span class="pill ${o === 'si' ? 'comic' : 'yes'}" ${o === 'si' ? 'title="Pulsa Editar para indicar si es físico o digital"' : ''}>${OWNED[o] || esc(o)}</span>`;
+function renderToRead() {
+  const list = D.to_read;
+  const own = list.filter(t => t.owned).length, unk = list.filter(t => t.owned === 'si').length;
+  $('#trHint').innerHTML = `${list.length} títulos · ${own} ya los tienes${unk ? ` (${unk} sin indicar si es físico o digital)` : ''}. Cuando termines uno, pulsa <b>✓ Leído</b> y pasa a la biblioteca.`;
+  $('#trTable').innerHTML = !list.length ? '<div class="empty">No hay nada en la lista. Pulsa “+ Añadir”.</div>' :
+    `<table><thead><tr><th>Título</th><th>Autor</th><th>Lo tengo</th><th>Notas</th><th>Añadido</th><th></th></tr></thead><tbody>${
+      list.map(t => `<tr><td class="title">${esc(t.title)}</td><td>${esc(t.author)}</td><td>${ownedPill(t.owned)}</td>
+      <td class="notes">${esc(t.notes)}</td><td style="color:var(--muted)">${esc(t.added)}</td>
+      <td class="n"><button class="link" data-read="${t.id}">✓ Leído</button><button class="link" data-tredit="${t.id}">Editar</button></td></tr>`).join('')}</tbody></table>`;
+}
+let editingTr = null;
+function openTr(t) {
+  editingTr = t || null;
+  const f = $('#trForm');
+  f.reset();
+  $('#trTitle').textContent = t ? 'Editar' : 'Añadir a “Por leer”';
+  f.title.value = t?.title || ''; f.author.value = t?.author || ''; f.owned.value = t?.owned || ''; f.notes.value = t?.notes || '';
+  $('#trDel').style.display = t ? '' : 'none';
+  $('#trDlg').showModal();
+}
+$('#addTr').onclick = () => openTr();
+$('#trCancel').onclick = () => $('#trDlg').close();
+$('#trForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target;
+  const row = { id: editingTr?.id || '', title: f.title.value.trim(), author: f.author.value.trim(), owned: f.owned.value, notes: f.notes.value.trim(), added: editingTr?.added || D.today };
+  const rows = editingTr ? D.to_read.map(t => t.id === editingTr.id ? row : t) : D.to_read.concat(row);
+  await saveFile('to_read', rows);
+  $('#trDlg').close();
+};
+$('#trDel').onclick = async () => {
+  if (!editingTr || !confirm(`¿Quitar “${editingTr.title}” de la lista?`)) return;
+  await saveFile('to_read', D.to_read.filter(t => t.id !== editingTr.id));
+  $('#trDlg').close();
+};
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-read]'), ed = e.target.closest('[data-tredit]');
+  if (ed) openTr(D.to_read.find(t => String(t.id) === ed.dataset.tredit));
+  if (r) {
+    const t = D.to_read.find(x => String(x.id) === r.dataset.read);
+    openBook(null, { title: t.title, author: t.author, year: D.today.slice(0, 4), notes: t.notes }, t);
+  }
+});
+
+// ---------- book dialog ----------
+let editing = null, fromToRead = null;
+function openBook(b, preset = {}, tr = null) {
+  editing = b || null; fromToRead = tr;
+  const f = $('#bookForm');
+  f.reset();
+  const v = Object.assign({ type: 'BOOK', language: 'SPA', year: D.today.slice(0, 4) }, b || preset);
+  $('#ratingSel').innerHTML = '<option value="">Sin puntuar</option>' + levels().map(i => `<option value="${i}">${'★'.repeat(i)} — ${esc(D.settings.legend[i] || '')}</option>`).join('');
+  for (const k of ['title', 'author', 'year', 'rating', 'language', 'type', 'form', 'genre', 'notes']) f[k].value = v[k] ?? '';
+  $('#bookTitle').textContent = b ? 'Editar libro' : tr ? '¡Leído! Añadir a la biblioteca' : 'Añadir libro';
+  $('#bookDel').style.display = b ? '' : 'none';
+  $('#bookDlg').showModal();
+  f.title.focus();
+}
+$('#addBtn').onclick = () => openBook();
+$('#welcomeAdd').onclick = () => openBook();
+$('#bookCancel').onclick = () => $('#bookDlg').close();
+$('#bookForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, row = { id: editing?.id || '' };
+  for (const k of ['title', 'author', 'year', 'rating', 'language', 'type', 'form', 'genre', 'notes']) row[k] = f[k].value.trim();
+  row.genre = row.genre.split(',').map(s => s.trim()).filter(Boolean).join(', ');
+  const dup = !editing && D.books.find(b => norm(b.title) === norm(row.title) && norm(b.author) === norm(row.author));
+  if (dup && !confirm(`Ya tienes “${dup.title}” (${dup.year || 'sin año'}). ¿Añadirlo otra vez (relectura)?`)) return;
+  const rows = editing ? D.books.map(b => b.id === editing.id ? row : b) : D.books.concat(row);
+  await saveFile('books', rows);
+  if (fromToRead) await saveFile('to_read', D.to_read.filter(t => t.id !== fromToRead.id));
+  $('#bookDlg').close();
+  toast(editing ? 'Guardado' : `Añadido: ${row.title}`);
+};
+$('#bookDel').onclick = async () => {
+  if (!editing || !confirm(`¿Borrar “${editing.title}”? (Queda copia en _backups)`)) return;
+  await saveFile('books', D.books.filter(b => b.id !== editing.id));
+  $('#bookDlg').close();
+  toast('Borrado');
+};
+async function saveFile(file, rows) {
+  try {
+    const r = await api('/api/save', { file, rows });
+    D[file] = r.rows;
+    render();
+  } catch (err) { toast(err.message, 6000); throw err; }
+}
+
+// ---------- import ----------
+let impData = null;
+function openImport() { impData = null; $('#impFile').value = ''; $('#impResult').innerHTML = ''; $('#impGo').disabled = true; $('#impDlg').showModal(); }
+$('#importBtn').onclick = openImport; $('#welcomeImport').onclick = openImport; $('#importBtn2').onclick = openImport;
+$('#impCancel').onclick = () => $('#impDlg').close();
+$('#impFile').onchange = async () => {
+  const file = $('#impFile').files[0];
+  if (!file) return;
+  $('#impResult').innerHTML = '<p class="hint">Leyendo…</p>';
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  try {
+    impData = await api('/api/import/preview', { name: file.name, data: btoa(bin) });
+  } catch (err) { $('#impResult').innerHTML = `<p style="color:var(--bad)">${esc(err.message)}</p>`; return; }
+  const p = impData;
+  $('#impResult').innerHTML = `<div class="imp-sum">
+      <div><b>${p.books.length}</b>libros nuevos</div><div><b>${p.books_dup}</b>ya estaban (se saltan)</div>
+      <div><b>${p.to_read.length}</b>nuevos en “Por leer”</div>${p.to_read_dup ? `<div><b>${p.to_read_dup}</b>por leer repetidos</div>` : ''}</div>
+    ${p.skipped_sheets.length ? `<p class="hint">Hojas sin libros reconocibles: ${p.skipped_sheets.map(esc).join(', ')}</p>` : ''}
+    ${p.books.length ? `<div class="scroll"><table><thead><tr><th>Año</th><th>Título</th><th>Autor</th><th>★</th><th>Forma</th><th>Género</th></tr></thead><tbody>
+      ${p.books.map(b => `<tr><td>${esc(b.year)}</td><td>${esc(b.title)}</td><td>${esc(b.author)}</td><td>${b.rating || ''}</td><td>${esc(b.form)}</td><td>${esc(b.genre)}</td></tr>`).join('')}
+    </tbody></table></div>` : ''}`;
+  $('#impGo').disabled = !(p.books.length || p.to_read.length);
+};
+$('#impGo').onclick = async () => {
+  try {
+    await api('/api/import/apply', { books: impData.books, to_read: impData.to_read });
+    $('#impDlg').close();
+    toast(`Importados ${impData.books.length} libros y ${impData.to_read.length} por leer`);
+    load();
+  } catch (err) { toast(err.message, 6000); }
+};
+
+// ---------- export / backup ----------
+function openExport(what = 'all') {
+  const f = $('#expForm'), n = filtered().length, isFiltered = n !== D.books.length;
+  $('#expFilteredOpt').textContent = `Solo la lista filtrada (${n} libros)`;
+  $('#expFilteredOpt').disabled = !isFiltered;
+  f.what.value = what === 'filtered' && !isFiltered ? 'all' : what;
+  try { f.format.value = localStorage.getItem('expFormat') || 'xlsx'; f.sep.value = localStorage.getItem('expSep') || ';'; } catch (e) {}
+  expUpdate();
+  $('#expDlg').showModal();
+}
+function expUpdate() {
+  const f = $('#expForm');
+  $('#expSepL').style.display = f.format.value === 'csv' ? '' : 'none';
+  $('#expHint').textContent = f.format.value === 'csv'
+    ? 'CSV: un archivo de texto con una sola tabla (sin la hoja Top ni la leyenda). Se abre con Excel, Google Sheets, Numbers…'
+    : f.what.value === 'all' ? 'Excel con hojas: Libros, Top, Por leer y Leyenda.' : 'Excel con la tabla elegida.';
+}
+$('#expForm').addEventListener('change', expUpdate);
+$('#expCancel').onclick = () => $('#expDlg').close();
+$('#expForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, body = { format: f.format.value, sep: f.sep.value, what: f.what.value === 'to_read' ? 'to_read' : 'books' };
+  if (f.what.value === 'filtered') {
+    body.ids = filtered().map(b => b.id);
+    body.label = Object.entries(F).filter(([, v]) => v).map(([, v]) => v.replace('>=', 'min ').replace('∅', 'sin')).join(', ');
+  }
+  try { localStorage.setItem('expFormat', body.format); localStorage.setItem('expSep', body.sep); } catch (e) {}
+  $('#expDlg').close();
+  try { toast((await api('/api/export', body)).message, 5000); } catch (err) { toast(err.message, 6000); }
+};
+$('#exportBtn').onclick = () => openExport(); $('#exportBtn2').onclick = () => openExport();
+$('#exportFiltered').onclick = () => openExport('filtered');
+
+// ---------- backup folders ----------
+function renderFolders() {
+  const list = D.backup_folders || [];
+  $('#bfList').innerHTML = !list.length ? '<p class="hint">Ninguna carpeta: los backups solo se guardan en este ordenador.</p>' :
+    `<table><thead><tr><th>Carpeta</th><th>Último backup allí</th><th></th></tr></thead><tbody>${list.map((f, i) => `<tr>
+      <td>${f.ok ? '' : '<span class="pill comic" title="No se encuentra: ¿está conectado el disco o abierto el programa de la nube?">⚠ No disponible</span> '}<code>${esc(f.path)}</code></td>
+      <td style="color:var(--muted)">${esc(f.last) || '—'}</td>
+      <td class="n"><button class="link danger" data-bfdel="${i}">Quitar</button></td></tr>`).join('')}</tbody></table>`;
+  const have = new Set(list.map(f => f.path.toLowerCase()));
+  const sug = (D.cloud_suggestions || []).filter(s => !have.has(s.path.toLowerCase()));
+  $('#bfSuggest').innerHTML = !sug.length ? '' : `<p class="hint" style="margin:12px 0 6px">Encontradas en este ordenador:</p>` +
+    sug.map(s => `<div class="toolbar" style="margin:0 0 6px"><b>${esc(s.name)}</b> <code>${esc(s.path)}</code><button class="link" data-bfsug="${esc(s.path)}">+ Usar esta</button></div>`).join('');
+}
+async function saveFolders(paths) {
+  try {
+    D.settings = await api('/api/settings', { backup_folders: paths });
+    const d = await api('/api/data'); D.backup_folders = d.backup_folders; D.cloud_suggestions = d.cloud_suggestions;
+    renderFolders();
+  } catch (err) { toast(err.message, 6000); }
+}
+const curFolders = () => (D.backup_folders || []).map(f => f.path);
+document.addEventListener('click', async e => {
+  const del = e.target.closest('[data-bfdel]'), sug = e.target.closest('[data-bfsug]');
+  if (del) { const p = curFolders(); const [gone] = p.splice(+del.dataset.bfdel, 1); if (confirm(`¿Dejar de copiar los backups a ${gone}? (Los que ya están allí no se borran)`)) saveFolders(p); }
+  if (sug) { await saveFolders(curFolders().concat(sug.dataset.bfsug)); toast('Carpeta añadida. Pulsa “Hacer backup ahora” para probarla.', 5000); }
+});
+$('#bfPick').onclick = async () => {
+  toast('Elige la carpeta en la ventana que se ha abierto…', 8000);
+  try {
+    const { path } = await api('/api/pick-folder', {});
+    if (path) { await saveFolders(curFolders().concat(path)); toast('Carpeta añadida. Pulsa “Hacer backup ahora” para probarla.', 5000); }
+  } catch (err) { toast(err.message, 6000); }
+};
+$('#bfAdd').onclick = async () => {
+  const p = $('#bfPath').value.trim().replace(/^"|"$/g, '');
+  if (!/^([a-zA-Z]:\\|\\\\)/.test(p)) return toast('Escribe una ruta completa, p. ej. E:\\Backups libros');
+  await saveFolders(curFolders().concat(p)); $('#bfPath').value = '';
+};
+async function doBackup() {
+  try { const r = await api('/api/backup', {}); D.last_backup = r.last_backup; D.backup_folders = r.backup_folders; renderSettings(); toast(r.message, 7000); } catch (err) { toast(err.message, 6000); }
+}
+$('#backupBtn').onclick = doBackup; $('#backupNow').onclick = doBackup;
+
+// ---------- settings ----------
+function renderSettings() {
+  $('#lastBackup').textContent = D.last_backup || 'Todavía ninguno';
+  renderFolders();
+  if (document.activeElement !== $('#backupDays')) $('#backupDays').value = D.settings.backup_days;
+  if (!$('#legendEdit').contains(document.activeElement))
+    $('#legendEdit').innerHTML = levels().map(i => `<span class="stars">${'★'.repeat(i)}</span><input data-leg="${i}" value="${esc(D.settings.legend[i] || '')}">`).join('');
+  fillRename();
+  renderFilterChoices();
+  renderCardChoices();
+  $('#rootPath').textContent = D.root || '';
+  $('#appVersion').textContent = D.version || '';
+  renderScale();
+}
+$('#saveBackupDays').onclick = async () => { D.settings = await api('/api/settings', { backup_days: $('#backupDays').value }); toast('Guardado'); };
+$('#saveLegend').onclick = async () => {
+  const legend = {}; $$('[data-leg]').forEach(i => legend[i.dataset.leg] = i.value);
+  D.settings = await api('/api/settings', { legend }); render(); toast('Leyenda guardada');
+};
+function rnValues(field) { return field === 'genre' ? counts(D.books, genres) : counts(D.books, b => b[field]); }
+function fillRename() {
+  const field = $('#rnField').value, m = rnValues(field), cur = $('#rnFrom').value;
+  const entries = [...m].sort((a, b) => collator.compare(a[0], b[0]));
+  $('#rnFrom').innerHTML = entries.map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join('');
+  if (m.has(cur)) $('#rnFrom').value = cur;
+  $('#rnList').innerHTML = entries.map(([v]) => `<option value="${esc(v)}">`).join('');
+}
+$('#rnField').onchange = fillRename;
+$('#rnGo').onclick = async () => {
+  const field = $('#rnField').value, from = $('#rnFrom').value, to = $('#rnTo').value.trim();
+  if (!from || !to || from === to) return toast('Elige el valor actual y escribe el nuevo');
+  let n = 0;
+  const rows = D.books.map(b => {
+    if (field === 'genre') {
+      const g = genres(b);
+      if (!g.includes(from)) return b;
+      n++; return { ...b, genre: [...new Set(g.map(x => x === from ? to : x))].join(', ') };
+    }
+    if (b[field] !== from) return b;
+    n++; return { ...b, [field]: to };
+  });
+  if (!confirm(`¿Cambiar “${from}” por “${to}” en ${n} libros?`)) return;
+  await saveFile('books', rows);
+  $('#rnTo').value = ''; $('#rnInfo').textContent = `Cambiados ${n} libros.`;
+};
+
+// ---------- tabs, theme, keep-alive ----------
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  $$('#tabs button').forEach(x => x.classList.toggle('active', x === b));
+  $$('section.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + b.dataset.tab));
+  $('#filters').style.display = ['library', 'stats'].includes(b.dataset.tab) ? '' : 'none';
+  try { localStorage.setItem('tab', b.dataset.tab); } catch (e) {}
+  render();
+});
+$('#themeBtn').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (e) {}
+};
+let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { renderStats(filtered()); renderOverview(); }, 150); });
+setInterval(() => fetch('/api/ping').catch(() => {}), 60000); fetch('/api/ping').catch(() => {});
+document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#fq').focus(); } });
+
+load().then(() => {
+  let t; try { t = localStorage.getItem('tab'); } catch (e) {}
+  ($(`#tabs [data-tab=${t}]`) || $('#tabs [data-tab=overview]')).click();
+}).catch(err => { $('#sub').textContent = 'No se pudo cargar: ' + err.message; });
+</script>
+</body>
+</html>

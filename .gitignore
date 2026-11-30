@@ -1,0 +1,18 @@
+# Personal data – never publish
+data/
+backups/
+exports/
+_backups/
+_originals/
+app/settings.json
+settings.json
+error.log
+CLAUDE.md
+*.lnk
+
+# Build output
+packaging/build/
+packaging/dist/
+packaging/out/
+__pycache__/
+*.pyc

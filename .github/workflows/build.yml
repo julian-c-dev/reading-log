@@ -1,0 +1,44 @@
+# Builds the downloads for Windows, macOS and Linux on GitHub's computers.
+# - Every push to main: the files appear under Actions → (run) → Artifacts.
+# - Pushing a tag like v1.0.0: they are also attached to a GitHub Release (public download links for the website).
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-22.04]   # macos-latest = Apple Silicon (M1/M2/M3…)
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Linux – tkinter for the folder picker
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+      - name: Windows – Inno Setup
+        if: runner.os == 'Windows'
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - run: python -m pip install -r packaging/requirements.txt
+      - run: python packaging/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libros-leidos-${{ runner.os }}
+          path: packaging/out/*
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: packaging/out/*
