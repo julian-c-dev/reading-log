@@ -45,3 +45,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: packaging/out/*
+          name: "Libros Leídos ${{ github.ref_name }}"
+          body_path: packaging/RELEASE_NOTES.md
+          # a tag with a dash (v1.0.0-beta.1) is published as a test version, not as "Latest"
+          prerelease: ${{ contains(github.ref_name, '-') }}
