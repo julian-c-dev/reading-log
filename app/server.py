@@ -25,7 +25,7 @@ import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PORT = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--port=")), 8767)  # --port= only for testing
 IS_WIN, IS_MAC = sys.platform == "win32", sys.platform == "darwin"
 FROZEN = getattr(sys, "frozen", False)  # True inside the PyInstaller build (.exe / .app)
