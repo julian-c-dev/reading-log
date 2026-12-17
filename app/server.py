@@ -149,9 +149,45 @@ LEGEND_ES = {"7": "Obra maestra / Me ha marcado", "6": "Me ha gustado mucho / lo
              "8": "", "9": "", "10": ""}
 LEGEND_EN = {"7": "Masterpiece / it stayed with me", "6": "Loved it / would read again", "5": "Liked it",
              "4": "It was OK", "3": "Meh", "2": "Didn't like it", "1": "Hated it", "8": "", "9": "", "10": ""}
+# Interface languages (index.html loads i18n_<code>.js; LANGS further down is the book languages). Excel/CSV files are written in Spanish for "es" and in
+# English for every other language; the default star legend follows the language.
+UI_LANGS = ("es", "en", "fr", "de", "it", "pt", "nl", "pl", "ca", "gl", "ru", "tr", "eu", "zh", "ja", "ko", "ar")
+LEGENDS = {"es": LEGEND_ES, "en": LEGEND_EN}
+for _code, _texts in {
+    "fr": ["Je n'ai pas aimé du tout", "Je n'ai pas aimé", "Bof", "Ça se laisse lire", "J'ai aimé",
+           "J'ai adoré / je le relirais", "Chef-d'œuvre / il m'a marqué"],
+    "de": ["Hat mir gar nicht gefallen", "Hat mir nicht gefallen", "Mäh", "Ganz okay", "Hat mir gefallen",
+           "Hat mir sehr gefallen / würde ich wieder lesen", "Meisterwerk / hat mich geprägt"],
+    "it": ["Non mi è piaciuto per niente", "Non mi è piaciuto", "Mah", "Si lascia leggere", "Mi è piaciuto",
+           "Mi è piaciuto molto / lo rileggerei", "Capolavoro / mi ha segnato"],
+    "pt": ["Não gostei nada", "Não gostei", "Meh", "Dá para ler", "Gostei",
+           "Gostei muito / leria de novo", "Obra-prima / me marcou"],
+    "nl": ["Helemaal niet leuk", "Niet leuk", "Meh", "Leest wel weg", "Leuk",
+           "Heel goed / zou ik herlezen", "Meesterwerk / heeft indruk gemaakt"],
+    "pl": ["Zupełnie mi się nie podobała", "Nie podobała mi się", "Takie sobie", "Da się czytać", "Podobała mi się",
+           "Bardzo mi się podobała / przeczytam ponownie", "Arcydzieło / zostało ze mną"],
+    "ca": ["No m'ha agradat gens", "No m'ha agradat", "Meeeh", "Es deixa llegir", "M'ha agradat",
+           "M'ha agradat molt / el tornaria a llegir", "Obra mestra / m'ha marcat"],
+    "gl": ["Non me gustou nada", "Non me gustou", "Meeeh", "Déixase ler", "Gustoume",
+           "Gustoume moito / volveríao ler", "Obra mestra / marcoume"],
+    "ru": ["Совсем не понравилась", "Не понравилась", "Так себе", "Читать можно", "Понравилась",
+           "Очень понравилась / хочется перечитать", "Шедевр / запомнилась навсегда"],
+    "tr": ["Hiç beğenmedim", "Beğenmedim", "Eh işte", "Okunur", "Beğendim",
+           "Çok beğendim / yeniden okurum", "Başyapıt / iz bıraktı"],
+    "eu": ["Ez zait batere gustatu", "Ez zait gustatu", "Meeeh", "Irakurtzen da", "Gustatu zait",
+           "Asko gustatu zait / berriro irakurriko nuke", "Maisulana / arrastoa utzi dit"],
+    "ar": ["لم يعجبني إطلاقًا", "لم يعجبني", "عادي جدًا", "مقبول", "أعجبني",
+           "أعجبني كثيرًا / سأعيد قراءته", "تحفة / ترك أثرًا فيّ"],
+    "zh": ["非常不喜欢", "不喜欢", "一般般", "还能读", "喜欢", "非常喜欢 / 还会再读", "杰作 / 印象深刻"],
+    "ja": ["まったく好きになれなかった", "好きになれなかった", "いまいち", "まあまあ読める", "好き",
+           "とても好き / また読みたい", "傑作 / 心に残った"],
+    "ko": ["전혀 마음에 들지 않았다", "마음에 들지 않았다", "그저 그랬다", "읽을 만했다", "좋았다",
+           "아주 좋았다 / 다시 읽고 싶다", "걸작 / 깊이 남았다"],
+}.items():
+    LEGENDS[_code] = {**{str(i + 1): t for i, t in enumerate(_texts)}, "8": "", "9": "", "10": ""}
 
 DEFAULT_SETTINGS = {
-    "lang": "",       # "es" | "en" ("" = not chosen yet: the page uses the system language)
+    "lang": "",       # one of LANGS ("" = not chosen yet: the page uses the system language)
     "max_stars": 7,   # escala de puntuación: de 5 a 10 estrellas
     "hidden_cards": [],  # tarjetas de Resumen / Estadísticas que el usuario ha ocultado
     "backup_days": 7,  # cada cuántos días se guarda un backup en Excel (0 = nunca automático)
@@ -319,14 +355,15 @@ def load_settings():
         with open(SETTINGS, encoding="utf-8") as f:
             saved = json.load(f)
         s.update({k: v for k, v in saved.items() if k != "legend"})
-    if s.get("lang") == "en":
-        s["legend"] = dict(LEGEND_EN)
+    if s.get("lang") in LEGENDS and s.get("lang") != "es":
+        s["legend"] = dict(LEGENDS[s["lang"]])
     s["legend"].update(saved.get("legend") or {})
     return s
 
 
 def lang():
-    return "en" if load_settings().get("lang") == "en" else "es"
+    """Language of the Excel/CSV files: Spanish, or English for every other interface language."""
+    return "es" if load_settings().get("lang", "es") in ("es", "") else "en"
 
 
 def save_settings(s):
@@ -1462,8 +1499,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             with open(os.path.join(APP_DIR, "index.html"), "rb") as f:
                 return self.send(200, f.read(), "text/html")
-        if self.path == "/i18n_en.js":
-            with open(os.path.join(APP_DIR, "i18n_en.js"), "rb") as f:
+        m = re.fullmatch(r"/i18n_([a-z]{2})\.js", self.path)
+        if m and m.group(1) in UI_LANGS and m.group(1) != "es":
+            with open(os.path.join(APP_DIR, f"i18n_{m.group(1)}.js"), "rb") as f:
                 return self.send(200, f.read(), "text/javascript")
         m = re.fullmatch(r"/assets/([a-z0-9-]+\.(woff2|webp))", self.path)
         if m:
@@ -1654,10 +1692,10 @@ class Handler(BaseHTTPRequestHandler):
                         s["backup_days"] = int(s["backup_days"])
                 except (TypeError, ValueError):
                     pass
-            if body.get("lang") in ("es", "en") and body["lang"] != s.get("lang"):
-                old = LEGEND_EN if s.get("lang") == "en" else LEGEND_ES
+            if body.get("lang") in UI_LANGS and body["lang"] != s.get("lang"):
+                old = LEGENDS.get(s.get("lang"), LEGEND_ES)
                 if all(s["legend"].get(k, "") == v for k, v in old.items()):  # legend never edited: follow the language
-                    s["legend"] = dict(LEGEND_EN if body["lang"] == "en" else LEGEND_ES)
+                    s["legend"] = dict(LEGENDS[body["lang"]])
                 s["lang"] = body["lang"]
             if "max_stars" in body:
                 new = to_int(body["max_stars"], 5, 10)

@@ -1,10 +1,14 @@
-// English interface for Libros Leídos ("Reading Log").
+// English interface for Libros Leídos ("Reading Log"). It is also the template for the other languages (i18n_xx.js).
 // The page is written in Spanish; when the language is English every visible text (text nodes, placeholder and
 // title attributes, toasts and confirm boxes) is looked up here. Only whole texts are replaced, never parts of
 // them, so book titles, authors and genres (the user's own data) are never changed.
-// To add a language: copy this file, translate the right-hand side, and load it the same way.
+// To add a language: copy this file as i18n_xx.js, translate the right-hand side, change `en` below to `xx` and add the
+// code to LANGS in index.html and server.py.
+// In a replacement, $1, $2… are the numbers or names caught by the pattern, {X1} is caught text 1 translated with the
+// exact list (left as it is when unknown) and {T1} is caught text 1 translated with the exact list and the patterns.
 'use strict';
-window.I18N_EN = {
+window.I18N = window.I18N || {};
+window.I18N.en = {
   exact: {
     '📚 Libros Leídos': '📚 Reading Log', 'Libros Leídos': 'Reading Log', 'Cargando…': 'Loading…',
     '+ Añadir libro': '+ Add book', 'Añadir libros desde un Excel o CSV': 'Add books from an Excel or CSV file',
@@ -130,7 +134,7 @@ window.I18N_EN = {
     'Elige el idioma de la app. Se recarga la página.': 'Choose the app language. The page reloads.',
     '7 estrellas': '7 stars', 'Ya usas': 'You already use', 'ya los tienes': 'already owned',
     'Escala de estrellas': 'Star scale', 'Estrellas y leyenda': 'Stars and legend',
-    'Cerrar': 'Close', 'Ver en grande': 'View large', 'Ver portada': 'View cover', 'Arrastra aquí una imagen': 'Drop an image here',
+    'Cerrar': 'Close', 'sin año': 'no year', 'Ver en grande': 'View large', 'Ver portada': 'View cover', 'Arrastra aquí una imagen': 'Drop an image here',
     'Cambiar portada': 'Change cover', '⇧ Subir portada': '⇧ Upload cover', 'Portada añadida. Pulsa Guardar.': 'Cover added. Press Save.',
     'Elige una imagen (JPG, PNG, WEBP o GIF)': 'Choose an image (JPG, PNG, WEBP or GIF)',
     'Formato de imagen no válido (usa JPG, PNG, WEBP o GIF).': 'Not a valid image (use JPG, PNG, WEBP or GIF).',
@@ -148,7 +152,8 @@ window.I18N_EN = {
     'Libros que has dejado a medias por ahora. Pulsa': 'Books you have put aside for now. Press', 'para volver a Leyendo.': 'to move them back to Reading.',
     'Libros que has decidido no terminar. No cuentan en tus estadísticas.': 'Books you decided not to finish. They don’t count in your statistics.',
     'No estás leyendo nada. Pulsa “▶ Empezar” en Por leer o “+ Añadir”.': 'You are not reading anything. Press “▶ Start” in To read, or “+ Add”.',
-    'No tienes libros en pausa.': 'No paused books.', 'No has abandonado ningún libro.': 'No books left unfinished.','Si ya tienes una lista en Excel, impórtala: la app reconoce columnas como Título, Autor, Año, Estrellas o Género.': 'If you already keep a list in Excel, import it: the app recognises columns such as Title, Author, Year, Stars or Genre. You can also import your Goodreads or StoryGraph export.',
+    'No tienes libros en pausa.': 'No paused books.', 'No has abandonado ningún libro.': 'No books left unfinished.',
+    'Si ya tienes una lista en Excel, impórtala: la app reconoce columnas como Título, Autor, Año, Estrellas o Género.': 'If you already keep a list in Excel, import it: the app recognises columns such as Title, Author, Year, Stars or Genre. You can also import your Goodreads or StoryGraph export.',
     'En Ajustes puedes elegir de 5 a 10 estrellas y dónde guardar las copias de seguridad.': 'In Settings you can choose 5 to 10 stars and where to keep backups.',
   },
   // Texts with numbers or names inside: [pattern on the whole text, English replacement]
@@ -166,7 +171,7 @@ window.I18N_EN = {
     [/^Cuántos libros llevabas leídos al final de cada año \(sin contar los (\d+) que no tienen año, como los cómics\)\.$/, 'How many books you had read by the end of each year (not counting the $1 without a year, such as comics).'],
     [/^Cuántos libros llevabas leídos al final de cada año\.$/, 'How many books you had read by the end of each year.'],
     [/^(\d+) libros en total \(\+(\d+)\)$/, '$1 books in total (+$2)'], [/^(\d+) libros · media ([\d.]+)★$/, '$1 books · average $2★'],
-    [/^(.+) · (\d+) libros? · media (.+)★$/, (m, g, n, av) => `${window.I18N_EN.exact[g] || g} · ${n} books · average ${av}★`], [/^media ([\d.]+)$/, 'average $1'],
+    [/^(.+) · (\d+) libros? · media (.+)★$/, '{X1} · $2 books · average $3★'], [/^media ([\d.]+)$/, 'average $1'],
     [/^\(([\d.]+)★ de media\)$/, '($1★ average)'], [/^años$/, 'years'], [/^(\d+) títulos en la lista\.$/, '$1 titles in the list.'], [/^(\d+) títulos por leer\.$/, '$1 titles to read.'],
     [/^(\d+) títulos · (\d+) ya los tienes \((\d+) sin indicar si es físico o digital\)\. Cuando termines uno, pulsa$/, '$1 titles · $2 already owned ($3 without saying whether physical or digital). When you finish one, press'],
     [/^(\d+) títulos · (\d+) ya los tienes\. Cuando termines uno, pulsa$/, '$1 titles · $2 already owned. When you finish one, press'],
@@ -175,8 +180,8 @@ window.I18N_EN = {
     [/^Se convertirán tus (\d+) puntuaciones \((.+)\) y la leyenda\. Antes se guarda una copia\.$/, 'Your $1 ratings ($2) and the legend will be converted. A copy is saved first.'],
     [/^⚠ Sin convertir: (\d+) libros tienen más de (\d+) estrellas y se quedarán en (\d+)\.$/, '⚠ Without converting: $1 books have more than $2 stars and will be set to $3.'],
     [/^Tus puntuaciones no cambian; solo podrás usar hasta (\d+) estrellas\.$/, 'Your ratings stay the same; you can only use up to $1 stars.'],
-    [/^¿Cambiar la escala de (\d+) a (\d+) estrellas\?([\s\S]*)$/, (m, a, b, rest) => `Change the scale from ${a} to ${b} stars?${tr(rest.trim()) ? '\n\n' + tr(rest.trim()) : ''}`],
-    [/^Ya tienes “(.+)” \((.+)\)\. ¿Añadirlo otra vez \(relectura\)\?$/, (m, t, y) => `You already have “${t}” (${y === 'sin año' ? 'no year' : y}). Add it again (re-read)?`],
+    [/^¿Cambiar la escala de (\d+) a (\d+) estrellas\?\s*([\s\S]*)$/, 'Change the scale from $1 to $2 stars?\n\n{T3}'],
+    [/^Ya tienes “(.+)” \((.+)\)\. ¿Añadirlo otra vez \(relectura\)\?$/, 'You already have “$1” ({X2}). Add it again (re-read)?'],
     [/^Añadido: (.+)$/, 'Added: $1'], [/^¿Borrar “(.+)”\? \(Queda copia en _backups\)$/, 'Delete “$1”? (A copy stays in _backups)'],
     [/^¿Quitar “(.+)” de la lista\?$/, 'Remove “$1” from the list?'],
     [/^Importados (\d+) libros y (\d+) por leer$/, 'Imported $1 books and $2 to read'],
@@ -186,18 +191,20 @@ window.I18N_EN = {
     [/^Buscando… (\d+) de (\d+) · (.*)$/, 'Searching… $1 of $2 · $3'], [/^Enviando… (\d+) de (.+) · (.*)$/, 'Sending… $1 of $2 · $3'],
     [/^Terminado a las (.+):$/, 'Finished at $1:'], [/^libros completados\.$/, 'books completed.'], [/^añadidos, (\d+) ya estaban\.$/, 'added, $1 were already there.'],
     [/^¿Buscar en Open Library los (\d+) libros a los que les falta ISBN, año de publicación o portada\?\s+Tardará unos (\d+) minutos\. Puedes seguir usando la app mientras tanto\.$/, 'Look up on Open Library the $1 books missing their ISBN, publication year or cover?\n\nIt will take about $2 minutes. You can keep using the app meanwhile.'],
-    [/^¿Enviar a Hardcover tus (\d+) libros[\s\S]*Tardará unos (\d+) minutos[\s\S]*$/, (m, n, mins) => `Send your ${n} books to Hardcover (as “Read”, with your stars converted to 5) and the books on your shelves (To read, Reading, Paused and Did not finish, with the same status on Hardcover)?\n\nBooks already on Hardcover are skipped. Each book is searched by ISBN or title and author and only added when it matches well. It will take about ${mins} minutes (Hardcover allows 60 requests per minute). You can keep using the app meanwhile.`],
+    [/^¿Enviar a Hardcover tus (\d+) libros[\s\S]*Tardará unos (\d+) minutos[\s\S]*$/, 'Send your $1 books to Hardcover (as “Read”, with your stars converted to 5) and the books on your shelves (To read, Reading, Paused and Did not finish, with the same status on Hardcover)?\n\nBooks already on Hardcover are skipped. Each book is searched by ISBN or title and author and only added when it matches well. It will take about $2 minutes (Hardcover allows 60 requests per minute). You can keep using the app meanwhile.'],
     [/^desde (\d{4}-\d{2}-\d{2} \d{2}:\d{2})\.$/, 'since $1.'], [/^Formato de Goodreads\. Súbelo en Goodreads[\s\S]*de (\d+) a 5\.[\s\S]*$/, 'Goodreads format. Upload it on Goodreads (My Books → Import and export), StoryGraph or Hardcover. Stars are converted from $1 to 5. Without an ISBN each site searches by title and author and may miss some books.'],
     [/^¿Dejar de copiar los backups a (.+)\? \(Los que ya están allí no se borran\)$/, 'Stop copying backups to $1? (Backups already there are not deleted)'],
     [/^¿Cambiar “(.+)” por “(.+)” en (\d+) libros\?$/, 'Change “$1” to “$2” in $3 books?'], [/^Cambiados (\d+) libros\.$/, 'Changed $1 books.'],
     [/^Guardado en exports\\(.+)$/, 'Saved in exports\\$1'],
-    [/^Backup guardado en la carpeta backups(?: \+ (\d+) carpetas? de copia)?(.*)$/, (m, n, rest) => 'Backup saved in the backups folder' + (n ? ` + ${n} backup folder${n > 1 ? 's' : ''}` : '') + rest.replace('no se pudo copiar a', 'could not copy to')],
+    [/^Backup guardado en la carpeta backups \+ 1 carpeta de copia$/, 'Backup saved in the backups folder + 1 backup folder'],
+    [/^Backup guardado en la carpeta backups \+ (\d+) carpetas de copia$/, 'Backup saved in the backups folder + $1 backup folders'],
+    [/^(.+) · ⚠ no se pudo copiar a: (.+)$/, '{T1} · ⚠ could not copy to: $2'],
     [/^No se pudo cargar: (.+)$/, 'Could not load: $1'], [/^Top ★(\d+)$/, 'Top ★$1'],
     [/^En (\d{4})$/, 'In $1'],
     // legends of the language / type bars: "Español ·" and their tooltips "Español: 181 (91%)"
-    [/^(.+) ·$/, (m, a) => (window.I18N_EN.exact[a] ? `${window.I18N_EN.exact[a]} ·` : m)],
-    [/^(.+): (\d+) \((.+)\)$/, (m, a, n, p) => (window.I18N_EN.exact[a] ? `${window.I18N_EN.exact[a]}: ${n} (${p})` : m)],
+    [/^(.+) ·$/, '{X1} ·'],
+    [/^(.+): (\d+) \((.+)\)$/, '{X1}: $2 ($3)'],
     // "Español (182)", "Libro (188)": a known word followed by a count
-    [/^(.+) \((\d+)\)$/, (m, a, n) => (window.I18N_EN.exact[a] ? `${window.I18N_EN.exact[a]} (${n})` : m)],
+    [/^(.+) \((\d+)\)$/, '{X1} ($2)'],
   ],
 };
