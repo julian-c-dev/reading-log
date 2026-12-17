@@ -30,6 +30,16 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+/* Chinese, Japanese and Korean: Latin text keeps the system font and the ideographs come from each system's own
+   font for that language, so the characters take the shapes that language uses (Windows, macOS, Linux). */
+html:lang(zh-Hans) body { font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+  "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif; }
+html:lang(ja) body { font-family: system-ui, -apple-system, "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Meiryo",
+  "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", sans-serif; }
+html[dir=rtl] svg { direction: ltr; } /* charts keep left-to-right axes */
+html:lang(ar) body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Geeza Pro", "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif; }
+html:lang(ko) body { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo",
+  "Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans KR", "NanumGothic", sans-serif; word-break: keep-all; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
   padding: 16px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
 header h1 { margin: 0; font-size: 18px; font-weight: 650; }
@@ -45,7 +55,7 @@ button.danger { color: var(--bad); }
 nav { display: flex; gap: 2px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
 nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--text-2); white-space: nowrap; }
 nav button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
-nav .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--surface-2); color: var(--text-2); font-size: 11px; text-align: center; }
+nav .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-inline-start: 4px; border-radius: 9px; background: var(--surface-2); color: var(--text-2); font-size: 11px; text-align: center; }
 main { padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
 section.tab { display: none; } section.tab.active { display: block; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
@@ -68,11 +78,11 @@ section.tab { display: none; } section.tab.active { display: block; }
 #filters select.on, #filters input.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
 th { color: var(--text-2); font-weight: 600; font-size: 12px; white-space: nowrap; position: sticky; top: 0; background: var(--surface); z-index: 1; }
 th.sort { cursor: pointer; user-select: none; } th.sort:hover { color: var(--text); }
 th .arrow { color: var(--accent); }
-td.n, th.n { text-align: right; white-space: nowrap; }
+td.n, th.n { text-align: end; white-space: nowrap; }
 td.notes { color: var(--text-2); font-size: 12px; max-width: 300px; }
 td.title { font-weight: 550; }
 tr.grp td { background: var(--surface-2); font-weight: 600; font-size: 12px; color: var(--text-2); }
@@ -88,7 +98,7 @@ tbody tr:not(.grp):hover td { background: var(--surface-2); }
 .shelves { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .shelves button { border-radius: 16px; padding: 4px 12px; }
 .shelves button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-.shelves .n { opacity: .75; margin-left: 4px; font-size: 12px; }
+.shelves .n { opacity: .75; margin-inline-start: 4px; font-size: 12px; }
 .prog { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .prog .track { width: 90px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; flex: none; }
 .prog .fill { display: block; height: 100%; background: var(--s1); }
@@ -123,17 +133,17 @@ button { white-space: nowrap; }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .grid3 .card, .grid2 .card { margin-bottom: 0; }
 .grid2 + .grid3, .grid2 + .grid2, .grid3 + .grid2 { margin-top: 16px; }
-.tile .delta { font-size: 12px; margin-left: 6px; font-weight: 500; }
+.tile .delta { font-size: 12px; margin-inline-start: 6px; font-weight: 500; }
 .seg { display: flex; gap: 2px; height: 22px; border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
 .seg div { height: 100%; }
 .lg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-2); }
-.lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline-end: 6px; }
 .welcome p { margin: 0 0 8px; }
 .olsearch { display: flex; gap: 8px; margin-bottom: 8px; }
 .olsearch input { flex: 1; }
 .olresults { display: grid; gap: 6px; max-height: 260px; overflow: auto; margin-bottom: 10px; }
 .olresults:empty { display: none; }
-.olres { display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px; background: var(--surface-2); border-color: var(--border); white-space: normal; }
+.olres { display: flex; gap: 10px; align-items: center; text-align: start; padding: 6px; background: var(--surface-2); border-color: var(--border); white-space: normal; }
 .olres:hover { border-color: var(--accent); }
 .olres img, .olres .nocover { width: 34px; height: 50px; object-fit: cover; border-radius: 3px; flex: none; background: var(--border); }
 .olres small { color: var(--text-2); }
@@ -148,7 +158,7 @@ button { white-space: nowrap; }
 .coverdrop { width: 96px; height: 140px; border: 1px dashed var(--border); border-radius: 4px; display: grid; place-items: center;
   text-align: center; font-size: 11px; color: var(--muted); padding: 6px; }
 dialog.zoom { width: auto; max-width: 92vw; background: transparent; border: none; text-align: center; cursor: zoom-out; overflow: visible; }
-.zoomclose { position: fixed; top: 16px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: none;
+.zoomclose { position: fixed; top: 16px; inset-inline-end: 20px; width: 40px; height: 40px; border-radius: 50%; border: none;
   background: rgba(255,255,255,.15); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
 .zoomclose:hover { background: rgba(255,255,255,.3); }
 dialog.zoom img:not([src]) { width: 300px; height: 450px; background: rgba(255,255,255,.08); }
@@ -324,7 +334,7 @@ dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object
       <div class="card">
         <h2>Idioma de la app</h2>
         <p class="hint">Elige el idioma de la app. Se recarga la página.</p>
-        <select id="langSel"><option value="es">Español</option><option value="en">English</option></select>
+        <select id="langSel" data-notr></select>
       </div>
       <div class="card">
         <h2>Backups en Excel</h2>
@@ -542,28 +552,51 @@ dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object
 <datalist id="dlAuthors"></datalist><datalist id="dlLangs"></datalist><datalist id="dlForms"></datalist><datalist id="dlGenres"></datalist>
 <div class="toast" id="toast"></div>
 
-<script src="/i18n_en.js"></script>
 <script>
 'use strict';
-// ---------- language (Spanish page, English via i18n_en.js) ----------
+// ---------- language (the page is written in Spanish; the others come from i18n_xx.js) ----------
+// code: [name in its own language, value for <html lang>]
+const LANGS = { es: ['Español', 'es'], en: ['English', 'en'], fr: ['Français', 'fr'], de: ['Deutsch', 'de'],
+  it: ['Italiano', 'it'], pt: ['Português', 'pt'], nl: ['Nederlands', 'nl'], pl: ['Polski', 'pl'], ca: ['Català', 'ca'],
+  gl: ['Galego', 'gl'], ru: ['Русский', 'ru'], tr: ['Türkçe', 'tr'], eu: ['Euskara', 'eu'], zh: ['中文（简体）', 'zh-Hans'], ja: ['日本語', 'ja'], ko: ['한국어', 'ko'],
+  ar: ['العربية', 'ar', 'rtl'] };
 let LANG_UI = (() => { try { return localStorage.getItem('lang') || ''; } catch (e) { return ''; } })()
-  || ((navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en');
+  || (() => { const n = (navigator.language || 'es').toLowerCase().slice(0, 2); return LANGS[n] ? n : 'en'; })();
+if (!LANGS[LANG_UI]) LANG_UI = 'en';
+if (LANG_UI !== 'es') document.write(`<script src="/i18n_${LANG_UI}.js"><\/script>`);
+</script>
+<script>
+'use strict';
+const I18N_ON = LANG_UI !== 'es' && !!(window.I18N && window.I18N[LANG_UI]);
+// {X1}: caught text 1 through the exact list only; {T1}: through the whole translation; $1: as it is.
+function fillRep(rep, g) {
+  return rep.replace(/\{([XT])(\d)\}|\$(\d)/g, (_, k, ti, di) => {
+    if (di) return g[+di] ?? '';
+    const v = g[+ti] ?? '', t = v.trim();
+    if (!t) return '';
+    return k === 'X' ? (window.I18N[LANG_UI].exact[t] ?? v) : tr(v);
+  });
+}
 function tr(s) {
-  if (LANG_UI !== 'en' || s == null || !window.I18N_EN) return s;
+  if (!I18N_ON || s == null) return s;
   const str = String(s), t0 = str.trim();
   if (!t0) return str;
-  const E = window.I18N_EN, t = t0.replace(/\s+/g, ' ');
+  const E = window.I18N[LANG_UI], t = t0.replace(/\s+/g, ' ');
   let out = E.exact[t];
-  if (out === undefined) for (const [rx, rep] of E.patterns) { if (rx.test(t)) { out = t.replace(rx, rep); break; } }
+  if (out === undefined) for (const [rx, rep] of E.patterns) {
+    const m = t.match(rx);
+    if (m) { out = typeof rep === 'function' ? t.replace(rx, rep) : fillRep(rep, m).trim(); break; }
+  }
   if (out === undefined || out === t) return str;
   const i = str.indexOf(t0);
   return str.slice(0, i) + out + str.slice(i + t0.length);
 }
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE']);
+const skipText = n => !n.parentElement || SKIP_TAGS.has(n.parentElement.tagName) || n.parentElement.closest('[data-notr]');
 function trNode(root) {
-  if (LANG_UI !== 'en' || !root) return;
+  if (!I18N_ON || !root) return;
   if (root.nodeType === 3) {
-    if (root.parentElement && !SKIP_TAGS.has(root.parentElement.tagName)) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; }
+    if (!skipText(root)) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; }
     return;
   }
   if (root.nodeType !== 1) return;
@@ -571,14 +604,15 @@ function trNode(root) {
   let n = root;
   do {
     if (n.nodeType === 3) {
-      if (n.parentElement && !SKIP_TAGS.has(n.parentElement.tagName)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+      if (!skipText(n)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
     } else {
       for (const a of ['placeholder', 'title']) { const v = n.getAttribute(a); if (v) { const x = tr(v); if (x !== v) n.setAttribute(a, x); } }
     }
   } while ((n = w.nextNode()));
 }
-if (LANG_UI === 'en') {
-  document.documentElement.lang = 'en';
+document.documentElement.lang = LANGS[LANG_UI][1];
+document.documentElement.dir = LANGS[LANG_UI][2] || 'ltr';
+if (I18N_ON) {
   document.title = tr(document.title);
   const _confirm = window.confirm.bind(window);
   window.confirm = m => _confirm(tr(m));
@@ -1507,6 +1541,8 @@ function renderSettings() {
   fillRename();
   renderFilterChoices();
   renderCardChoices();
+  if (!$('#langSel').options.length)
+    $('#langSel').innerHTML = Object.entries(LANGS).map(([c, [n]]) => `<option value="${c}">${n}</option>`).join('');
   $('#langSel').value = LANG_UI;
   if (!renderSettings.hc) { renderSettings.hc = true; loadHardcover(); loadOlJob(); }
   $('#rootPath').textContent = D.root || '';

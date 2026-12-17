@@ -11,6 +11,7 @@ Output in packaging/out/:
 PyInstaller cannot cross-compile: build each system on that system (or let GitHub Actions do it,
 see .github/workflows/build.yml). The user's own data (data/, backups/…) is never included.
 """
+import glob
 import os
 import re
 import shutil
@@ -52,11 +53,12 @@ def pyinstaller():
            "--name", NAME, "--windowed", "--noconfirm", "--clean", "--onedir",
            "--icon", icon,
            "--add-data", f"{os.path.join(APP, 'index.html')}{sep}.",
-           "--add-data", f"{os.path.join(APP, 'i18n_en.js')}{sep}.",
            "--add-data", f"{os.path.join(APP, 'icon.ico')}{sep}.",
            "--add-data", f"{os.path.join(APP, 'icon.png')}{sep}.",
            "--hidden-import", "openpyxl", "--hidden-import", "tkinter", "--hidden-import", "tkinter.filedialog",
            "--distpath", DIST, "--workpath", BUILD, "--specpath", BUILD]
+    for js in sorted(glob.glob(os.path.join(APP, "i18n_*.js"))):  # interface languages
+        cmd += ["--add-data", f"{js}{sep}."]
     if IS_MAC:
         cmd += ["--osx-bundle-identifier", "app.librosleidos"]
     run(cmd)

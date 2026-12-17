@@ -2,7 +2,7 @@
 
 Guarda los libros que has leído y mira tus estadísticas: filtros por año, autor, género, estrellas…,
 gráficos, lista de "por leer", importar y exportar Excel/CSV y copias de seguridad automáticas.
-Funciona en **Windows, macOS y Linux**, en **español e inglés**. Todo se queda en tu ordenador: no hay cuentas.
+Funciona en **Windows, macOS y Linux**, en **17 idiomas** (español, inglés, francés, alemán, italiano, portugués, neerlandés, polaco, catalán, gallego, euskera, ruso, turco, chino, japonés, coreano y árabe). Todo se queda en tu ordenador: no hay cuentas.
 
 - **Busca los libros en Open Library** al añadirlos (autor, ISBN, año de publicación y portada) y puede completar toda tu biblioteca de una vez.
 - **Goodreads y StoryGraph:** importa sus exportaciones y exporta en formato Goodreads (lo aceptan Goodreads, StoryGraph y Hardcover).
@@ -11,7 +11,7 @@ Funciona en **Windows, macOS y Linux**, en **español e inglés**. Todo se queda
 - Escala de 5 a 10 estrellas, fecha de lectura opcional, backups en Google Drive / OneDrive / Dropbox / USB.
 
 *Keep track of the books you have read, with statistics and charts, Excel/CSV import and export, Goodreads/StoryGraph
-files, a direct Hardcover connection and Open Library lookups. Windows, macOS and Linux; Spanish and English
+files, a direct Hardcover connection and Open Library lookups. Windows, macOS and Linux; 17 languages (Spanish, English, French, German, Italian, Portuguese, Dutch, Polish, Catalan, Galician, Basque, Russian, Turkish, Chinese, Japanese, Korean and Arabic)
 (Settings → App language). Everything stays on your computer.*
 
 ## Descargar e instalar

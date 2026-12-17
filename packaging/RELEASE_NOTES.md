@@ -8,11 +8,11 @@
 - Estanterías Leyendo, Por leer, En pausa y Abandonado, con progreso por páginas
 - Escala de 5 a 10 estrellas, fecha de lectura
 - Copias de seguridad automáticas en Excel, también en Google Drive / OneDrive / Dropbox / USB
-- En español e inglés
+- En 17 idiomas: español, inglés, francés, alemán, italiano, portugués, neerlandés, polaco, catalán, gallego, euskera, ruso, turco, chino, japonés, coreano y árabe (Ajustes → Idioma de la app)
 
 **English** · Keep track of the books you have read, with statistics and charts. Everything stays on your computer.
 Filters, charts, Open Library lookups and covers, Excel/CSV import and export, Goodreads and StoryGraph files,
-shelves (Reading, To read, Paused, Did not finish) with page progress, 5–10 star scale, automatic backups. Spanish and English (Settings → App language).
+shelves (Reading, To read, Paused, Did not finish) with page progress, 5–10 star scale, automatic backups. 17 languages: Spanish, English, French, German, Italian, Portuguese, Dutch, Polish, Catalan, Galician, Basque, Russian, Turkish, Chinese, Japanese, Korean and Arabic (Settings → App language).
 
 ### Descargar · Download
 | | |
