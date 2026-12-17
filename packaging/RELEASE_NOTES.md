@@ -5,13 +5,14 @@
 - Biblioteca con filtros (año, década, autor, estrellas, género, forma, idioma…), estadísticas y gráficos
 - Busca los libros en Open Library: autor, ISBN, año de publicación y portada (o sube la tuya)
 - Importa y exporta Excel y CSV; importa tus archivos de **Goodreads** y **StoryGraph** y exporta en formato Goodreads
-- Lista "Por leer", escala de 5 a 10 estrellas, fecha de lectura
+- Estanterías Leyendo, Por leer, En pausa y Abandonado, con progreso por páginas
+- Escala de 5 a 10 estrellas, fecha de lectura
 - Copias de seguridad automáticas en Excel, también en Google Drive / OneDrive / Dropbox / USB
 - En español e inglés
 
 **English** · Keep track of the books you have read, with statistics and charts. Everything stays on your computer.
 Filters, charts, Open Library lookups and covers, Excel/CSV import and export, Goodreads and StoryGraph files,
-a "to read" list, 5–10 star scale, automatic backups. Spanish and English (Settings → App language).
+shelves (Reading, To read, Paused, Did not finish) with page progress, 5–10 star scale, automatic backups. Spanish and English (Settings → App language).
 
 ### Descargar · Download
 | | |

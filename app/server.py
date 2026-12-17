@@ -81,10 +81,55 @@ FILES = {
     "books": ("data/books.csv", ["id", "title", "author", "language", "rating", "type", "form", "genre", "year", "notes",
                                  "date_read", "isbn", "pub_year", "cover"]),
     # owned = "" (no lo tengo) | "fisico" | "digital" | "ambos" | "si" (lo tengo, formato sin especificar)
-    "to_read": ("data/to_read.csv", ["id", "title", "author", "owned", "notes", "added"]),
+    # shelf = "" (Por leer) | "reading" (Leyendo) | "paused" (En pausa) | "dnf" (Abandonado)
+    # page / pages = página por la que vas / páginas del libro (progreso de lectura; opcional)
+    "to_read": ("data/to_read.csv", ["id", "title", "author", "owned", "notes", "added", "shelf", "page", "pages"]),
 }
+SHELVES = ("", "reading", "paused", "dnf")
+SHELF_LABEL = {"": "Por leer", "reading": "Leyendo", "paused": "En pausa", "dnf": "Abandonado"}
+SHELF_LABEL_EN = {"": "To read", "reading": "Reading", "paused": "Paused", "dnf": "Did not finish"}
+# Goodreads / StoryGraph exclusive shelves <-> ours
+SHELF_TO_SOCIAL = {"": "to-read", "reading": "currently-reading", "paused": "paused", "dnf": "did-not-finish"}
+# Hardcover status_id: 1 Want to Read, 2 Currently Reading, 3 Read, 4 Paused, 5 Did Not Finish
+HC_STATUS = {"": 1, "reading": 2, "paused": 4, "dnf": 5}
+# Notes that older versions wrote on import instead of a shelf ("Leyendo ahora · …", "En pausa · …")
+LEGACY_SHELF_NOTE = re.compile(r"^\s*(Leyendo ahora|Reading now|En pausa|Paused)\s*(?:·\s*|$)", re.I)
 save_lock = threading.Lock()   # one writer at a time (page saves and background jobs)
 OWNED_LABEL = {"fisico": "Físico", "digital": "Digital", "ambos": "Físico y digital", "si": "Sí"}
+
+
+def parse_shelf(v):
+    """'Leyendo' / 'currently-reading' / 'En pausa' / 'DNF' / 'Abandonado'… -> reading | paused | dnf | '' (por leer)."""
+    p = _plain(v)
+    if not p:
+        return ""
+    if p in SHELVES:
+        return p
+    if any(k in p for k in ("abandon", "dnf", "didnotfinish", "notfinish", "sinterminar", "dejado")):
+        return "dnf"
+    if any(k in p for k in ("pausa", "paused", "hold", "aparcado")):
+        return "paused"
+    if any(k in p for k in ("leyendo", "reading", "currently", "enprogreso", "inprogress", "empezado")):
+        return "reading"
+    return ""
+
+
+def fix_shelf(r):
+    """Fill shelf/page/pages in an older or imported "to read" row; move legacy "Leyendo ahora" notes to the shelf."""
+    r = dict(r)
+    r["shelf"] = parse_shelf(r.get("shelf"))
+    notes = cell_text(r.get("notes"))
+    m = LEGACY_SHELF_NOTE.match(notes)
+    if m:
+        if not r["shelf"]:
+            r["shelf"] = "paused" if _plain(m.group(1)) in ("enpausa", "paused") else "reading"
+        r["notes"] = notes[m.end():].strip()
+    pages = to_int(r.get("pages"), 1, 100000)
+    page = to_int(r.get("page"), 0, 100000)
+    if pages and page != "" and page > pages:
+        page = pages
+    r["pages"], r["page"] = pages, page
+    return r
 
 
 def parse_owned(v):
@@ -171,7 +216,10 @@ def read_csv(key):
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    if key == "to_read":  # files from older versions have no shelf/page/pages columns
+        rows = [{c: cell_text(v) for c, v in fix_shelf(r).items() if c is not None} for r in rows]
+    return rows
 
 
 def parse_date(v):
@@ -238,6 +286,7 @@ def clean(key, rows):
             r["cover"] = c if re.fullmatch(r"u[0-9a-f]{12,40}", c) else (to_int(c, 1) or "")
         else:
             r["owned"] = parse_owned(r["owned"])
+            r.update({k: v for k, v in fix_shelf(r).items() if k in ("shelf", "notes", "page", "pages")})
         out.append(r)
     if key == "books":
         out.sort(key=lambda r: (r["year"] == "", r["year"] or 0, r["author"].lower(), r["title"].lower()))
@@ -301,6 +350,9 @@ HEADER_ALIASES = {
                  "originalpublicationyear"],
     "notes": ["notas", "notes", "comentarios", "comentario"],
     "flag": ["lotengo", "tengo", "loten", "owned", "marcado", "flag", "formato"],
+    "shelf": ["estanteria", "shelf", "estado", "status", "exclusiveshelf", "readstatus"],
+    "page": ["pagina", "page", "paginaactual", "currentpage", "voyporlapagina"],
+    "pages": ["paginas", "pages", "numerodepaginas", "numberofpages", "totalpaginas", "totalpages"],
 }
 
 
@@ -399,7 +451,7 @@ def parse_social(rows):
                 if v:
                     return v
         return ""
-    exclusive = {"read", "to-read", "currently-reading", "did-not-finish", "dnf", "paused"}
+    exclusive = {"read", "to-read", "currently-reading", "did-not-finish", "dnf", "paused", "abandoned", "on-hold"}
     books, to_read = [], []
     for row in rows[1:]:
         title = g(row, "Title")
@@ -426,9 +478,10 @@ def parse_social(rows):
                           "isbn": clean_isbn(g(row, "ISBN13", "ISBN", "ISBN/UID")),
                           "pub_year": g(row, "Original Publication Year", "Year Published"),
                           "genre": ", ".join(tags), "notes": notes, "language": "", "form": ""})
-        elif shelf in ("to-read", "currently-reading"):
-            note = ("Leyendo ahora · " if shelf == "currently-reading" else "") + notes
-            to_read.append({"title": title, "author": author, "flag": "si" if owned else "", "notes": note.strip(" ·")})
+        elif shelf:  # to-read, currently-reading, paused, did-not-finish (or a custom exclusive shelf: Por leer)
+            to_read.append({"title": title, "author": author, "flag": "si" if owned else "", "notes": notes,
+                            "shelf": parse_shelf(shelf), "pages": g(row, "Number of Pages", "Pages"),
+                            "page": g(row, "Current Page")})
     return books, to_read, source
 
 
@@ -467,9 +520,8 @@ def parse_sheets(sheets):
                 c = to_read_cols or {"title": 0, "author": 1, "flag": 2, "notes": 3}
                 t = vals[c.get("title", 0)]
                 if t:
-                    to_read.append({"title": t, "author": vals[c["author"]] if "author" in c else "",
-                                    "flag": vals[c["flag"]] if "flag" in c else "",
-                                    "notes": vals[c["notes"]] if "notes" in c else ""})
+                    to_read.append(dict({k: vals[c[k]] if k in c else "" for k in ("author", "flag", "notes", "shelf",
+                                                                                      "page", "pages")}, title=t))
                     found = True
                 continue
             if hmap:
@@ -526,11 +578,11 @@ EXPORT_COLS = [("author", "Autor", 28), ("title", "Título", 44), ("language", "
                ("pub_year", "Año publicación", 10)]
 
 
-TO_READ_HEADERS = ["Título", "Autor", "Lo tengo", "Notas", "Añadido"]
+TO_READ_HEADERS = ["Título", "Autor", "Lo tengo", "Notas", "Añadido", "Estantería", "Página", "Páginas"]
 EXPORT_EN = {"author": "Author", "title": "Title", "language": "Language", "stars": "Stars", "rating": "Rating", "type": "Type",
              "form": "Form", "genre": "Genre", "year": "Year", "notes": "Notes", "date_read": "Date read", "isbn": "ISBN",
              "pub_year": "Year published"}
-TO_READ_HEADERS_EN = ["Title", "Author", "Owned", "Notes", "Added"]
+TO_READ_HEADERS_EN = ["Title", "Author", "Owned", "Notes", "Added", "Shelf", "Page", "Pages"]
 OWNED_LABEL_EN = {"fisico": "Physical", "digital": "Digital", "ambos": "Physical and digital", "si": "Yes"}
 
 
@@ -557,8 +609,11 @@ def book_out(b, for_excel=True):
 
 
 def to_read_out(t):
-    labels = OWNED_LABEL_EN if lang() == "en" else OWNED_LABEL
-    return [t["title"], t["author"], labels.get(t.get("owned") or parse_owned(t.get("flag")), ""), t["notes"], t["added"]]
+    en = lang() == "en"
+    labels = OWNED_LABEL_EN if en else OWNED_LABEL
+    num = lambda v: to_int(v) if cell_text(v) else ""
+    return [t["title"], t["author"], labels.get(t.get("owned") or parse_owned(t.get("flag")), ""), t["notes"], t["added"],
+            (SHELF_LABEL_EN if en else SHELF_LABEL).get(t.get("shelf") or "", ""), num(t.get("page")), num(t.get("pages"))]
 
 
 def make_workbook(books=None, title=None, only_to_read=False):
@@ -595,7 +650,7 @@ def make_workbook(books=None, title=None, only_to_read=False):
         c.font, c.fill = bold, fill
     for t in read_csv("to_read"):
         ws.append(to_read_out(t))
-    for col, w in zip("ABCDE", (44, 28, 16, 40, 12)):
+    for col, w in zip("ABCDEFGH", (44, 28, 16, 40, 12, 14, 9, 9)):
         ws.column_dimensions[col].width = w
     if not only_to_read:
         ws = wb.create_sheet("Legend" if lang() == "en" else "Leyenda")
@@ -637,9 +692,11 @@ def make_goodreads_csv(path, books, include_to_read=True, approx_dates=False):
                         "Private Notes": notes, "Read Count": 1, "Owned Copies": 0})
         if include_to_read:
             for t in read_csv("to_read"):
+                shelf = SHELF_TO_SOCIAL.get(t.get("shelf") or "", "to-read")
                 w.writerow({"Title": t["title"], "Author": t["author"], "Author l-f": author_lf(t["author"]),
                             "My Rating": 0, "Date Added": (t.get("added") or "").replace("-", "/") or today,
-                            "Bookshelves": "to-read", "Exclusive Shelf": "to-read", "Private Notes": t.get("notes", ""),
+                            "Bookshelves": shelf, "Exclusive Shelf": shelf, "Private Notes": t.get("notes", ""),
+                            "Number of Pages": t.get("pages") or "",
                             "Read Count": 0, "Owned Copies": 1 if t.get("owned") else 0})
 
 
@@ -1269,10 +1326,10 @@ def hc_preview():
                           "year": year_of(ub.get("last_read_date"), ub.get("first_read_date")), "genre": "",
                           "date_read": parse_date(ub.get("last_read_date") or ub.get("first_read_date") or ""),
                           "notes": ub.get("private_notes") or "", "language": "", "form": ""})
-        elif status in (1, 2, 4):
-            note = {2: "Leyendo ahora", 4: "En pausa"}.get(status, "")
+        elif status in (1, 2, 4, 5):
             to_read.append({"title": title, "author": author, "flag": "si" if ub.get("owned") else "",
-                            "notes": " · ".join(x for x in (note, ub.get("private_notes") or "") if x)})
+                            "notes": ub.get("private_notes") or "",
+                            "shelf": {2: "reading", 4: "paused", 5: "dnf"}.get(status, "")})
     return dedupe_preview(books, to_read, source="Hardcover")
 
 
@@ -1318,14 +1375,16 @@ def hc_find_book(title, author, isbn=""):
 
 
 def hc_push(ids=None, include_to_read=True):
-    """Background job: add the library (status Read) and Por leer (Want to Read) to Hardcover."""
+    """Background job: add the library (status Read) and the other shelves (Want to Read, Currently Reading, Paused,
+    Did Not Finish) to Hardcover."""
     st = hc_push_state
     try:
         existing = {norm_key((ub.get("book") or {}).get("title", ""), hc_author(ub).split(" y ")[0]) for ub in hc_library()}
         books = read_csv("books")
         if ids is not None:
             books = [b for b in books if b["id"] in {str(i) for i in ids}]
-        jobs = [(b, 3) for b in books] + ([(t, 1) for t in read_csv("to_read")] if include_to_read else [])
+        jobs = [(b, 3) for b in books] + ([(t, HC_STATUS.get(t.get("shelf") or "", 1)) for t in read_csv("to_read")]
+                                          if include_to_read else [])
         st.update(total=len(jobs))
         for item, status in jobs:
             if st.get("cancel"):
@@ -1345,7 +1404,7 @@ def hc_push(ids=None, include_to_read=True):
                 r = to_five(item.get("rating"), halves=True) if status == 3 else 0
                 if r:
                     obj["rating"] = r
-                if status == 1 and item.get("owned"):
+                if status != 3 and item.get("owned"):
                     obj["owned"] = True
                 res = hc_gql("mutation($o: UserBookCreateInput!) { insert_user_book(object: $o) { id error } }", {"o": obj})
                 err = (res.get("insert_user_book") or {}).get("error")

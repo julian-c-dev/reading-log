@@ -7,6 +7,7 @@ Funciona en **Windows, macOS y Linux**, en **español e inglés**. Todo se queda
 - **Busca los libros en Open Library** al añadirlos (autor, ISBN, año de publicación y portada) y puede completar toda tu biblioteca de una vez.
 - **Goodreads y StoryGraph:** importa sus exportaciones y exporta en formato Goodreads (lo aceptan Goodreads, StoryGraph y Hardcover).
 - **Hardcover:** conexión directa con tu cuenta (traer y enviar libros).
+- **Estanterías:** Leyendo, Por leer, En pausa y Abandonado, con el progreso por páginas de lo que estás leyendo.
 - Escala de 5 a 10 estrellas, fecha de lectura opcional, backups en Google Drive / OneDrive / Dropbox / USB.
 
 *Keep track of the books you have read, with statistics and charts, Excel/CSV import and export, Goodreads/StoryGraph
