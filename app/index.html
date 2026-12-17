@@ -272,10 +272,15 @@ header, nav { background: var(--hdr-bg); }
 header > div:first-child { display: flex; flex-direction: column-reverse; gap: 2px; }
 header h1 { font-family: var(--font-display); font-size: 26px; font-weight: 760; letter-spacing: -0.025em; line-height: 1.1;
   padding-bottom: 7px; background: var(--underline) no-repeat left 1.45em bottom 0 / calc(100% - 1.45em) 9px; width: max-content; }
+html[dir=rtl] header h1 { background-position: left bottom; } /* the 📚 is on the right in Arabic */
 header .sub { text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 650; color: var(--eyebrow); }
 .card h2, dialog h3, .welcome h2 { font-family: var(--font-display); font-weight: 720; letter-spacing: -0.015em; }
 .card h2 { font-size: 17px; }
 .tile .value, .imp-sum b { font-family: var(--font-display); font-weight: 720; letter-spacing: -0.02em; }
+/* Chinese, Japanese, Korean and Arabic: the display fonts have no glyphs for these scripts, so titles use the
+   language's own font from above, and letter spacing stays off (it breaks the joined letters of Arabic). */
+html:is(:lang(zh-Hans), :lang(ja), :lang(ko), :lang(ar)) :is(header h1, header .sub, .card h2, dialog h3, .welcome h2, .tile .value, .imp-sum b) {
+  font-family: inherit; letter-spacing: normal; }
 .card, .tile, #filters { background: var(--panel); border-radius: var(--radius); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 button.primary { border-radius: 999px; padding: 6px 16px; font-weight: 600; }
 nav button { font-weight: 500; }
@@ -287,17 +292,17 @@ nav button.active { border-bottom-width: 3px; }
 [data-theme="plants"] header, [data-theme="plants"] nav { border-bottom-color: rgba(13,85,48,.15); }
 /* theme picker: header menu and Settings card */
 .thwrap { position: relative; }
-.thememenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 2px; min-width: 220px; padding: 6px;
+.thememenu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 2px; min-width: 220px; padding: 6px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
 .thememenu[hidden] { display: none; }
-.thememenu button { display: flex; align-items: center; gap: 10px; border: none; background: none; text-align: left; padding: 6px 8px; border-radius: 8px; color: var(--text); }
+.thememenu button { display: flex; align-items: center; gap: 10px; border: none; background: none; text-align: start; padding: 6px 8px; border-radius: 8px; color: var(--text); }
 .thememenu button:hover { background: var(--surface-2); }
 .thememenu button.on { font-weight: 650; }
-.thememenu button.on::after { content: '✓'; margin-left: auto; color: var(--accent); }
+.thememenu button.on::after { content: '✓'; margin-inline-start: auto; color: var(--accent); }
 .sw { width: 34px; height: 24px; flex: none; border-radius: 6px; border: 1px solid var(--border);
   background: linear-gradient(90deg, var(--accent) 0 28%, var(--surface) 28% 64%, var(--bg) 64%); }
 .themepicks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
-.themepick { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border-radius: 12px; white-space: normal; text-align: left; }
+.themepick { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border-radius: 12px; white-space: normal; text-align: start; }
 .themepick .sw { width: 100%; height: 54px; border-radius: 8px; }
 .themepick.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); font-weight: 650; }
 @media (max-width: 600px) {
