@@ -85,6 +85,15 @@ tbody tr:not(.grp):hover td { background: var(--surface-2); }
 .pill { display: inline-block; border-radius: 10px; padding: 0 8px; font-size: 12px; white-space: nowrap; background: var(--surface-2); color: var(--text-2); }
 .pill.comic { background: var(--warn-bg); color: var(--warn-ink); }
 .pill.yes { background: var(--ok-bg); color: var(--ok-ink); }
+.shelves { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.shelves button { border-radius: 16px; padding: 4px 12px; }
+.shelves button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.shelves .n { opacity: .75; margin-left: 4px; font-size: 12px; }
+.prog { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.prog .track { width: 90px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; flex: none; }
+.prog .fill { display: block; height: 100%; background: var(--s1); }
+.prog input { width: 62px; padding: 2px 4px; }
+.prog .pct { color: var(--muted); font-size: 12px; }
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { fill: var(--text-2); font-size: 11px; }
@@ -196,7 +205,7 @@ dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object
   <button data-tab="library">Biblioteca</button>
   <button data-tab="stats">Estadísticas</button>
   <button data-tab="top" id="topTabBtn">Top ★7</button>
-  <button data-tab="toread">Por leer <span class="badge" id="trBadge"></span></button>
+  <button data-tab="toread">Estanterías <span class="badge" id="trBadge"></span></button>
   <button data-tab="settings">Ajustes</button>
 </nav>
 <main>
@@ -233,7 +242,7 @@ dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object
       <div class="card"><h2>Lo que más lees</h2><p class="hint">Géneros más frecuentes.</p><div id="ovGenres"></div></div>
       <div class="card"><h2>Récords</h2><div class="kv2" id="ovRecords"></div></div>
       <div class="card"><h2>Últimos leídos</h2><ul class="recent" id="ovRecent"></ul></div>
-      <div class="card"><h2>Por leer</h2><div id="ovToRead"></div></div>
+      <div class="card"><h2>Leyendo y por leer</h2><div id="ovToRead"></div></div>
     </div>
   </section>
 
@@ -301,10 +310,11 @@ dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object
   <section class="tab" id="tab-toread">
     <div class="card">
       <div class="toolbar">
-        <div><h2>Próximos títulos</h2><p class="hint" style="margin:0" id="trHint"></p></div>
+        <div><h2 id="trH2">Próximos títulos</h2><p class="hint" style="margin:0" id="trHint"></p></div>
         <span class="spacer"></span>
         <button class="primary" id="addTr">+ Añadir</button>
       </div>
+      <div class="shelves" id="trShelves"></div>
       <div class="tablewrap" id="trTable"></div>
     </div>
   </section>
@@ -472,6 +482,11 @@ dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object
     <div class="fields">
       <label class="wide">Título<input name="title" required></label>
       <label class="wide">Autor<input name="author" list="dlAuthors"></label>
+      <label>Estantería<select name="shelf">
+        <option value="reading">Leyendo</option><option value="">Por leer</option>
+        <option value="paused">En pausa</option><option value="dnf">Abandonado</option></select></label>
+      <label>Voy por la página<input name="page" type="number" min="0" max="100000"></label>
+      <label>Páginas del libro<input name="pages" type="number" min="1" max="100000"></label>
       <label>¿Lo tengo?<select name="owned">
         <option value="">No lo tengo</option><option value="fisico">Sí, en físico</option>
         <option value="digital">Sí, en digital</option><option value="ambos">Sí, físico y digital</option>
@@ -508,7 +523,7 @@ dialog.zoom img { height: min(82vh, 760px); width: auto; max-width: 88vw; object
         <select name="what">
           <option value="all">Toda la biblioteca</option>
           <option value="filtered" id="expFilteredOpt">Solo la lista filtrada</option>
-          <option value="to_read">La lista “Por leer”</option>
+          <option value="to_read">Las estanterías (Leyendo, Por leer…)</option>
         </select></label>
       <label>Formato
         <select name="format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="goodreads">Para Goodreads / StoryGraph / Hardcover (.csv)</option></select></label>
@@ -702,7 +717,7 @@ const CARDS = {
   'Resumen': { 'ov-tiles': ['Cifras principales', 'ovTiles'], 'ov-year': ['Libros por año', 'ovYear'], 'ov-cum': ['Total acumulado', 'ovCum'],
     'ov-decade': ['Por década', 'ovDecade'], 'ov-stars': ['Cómo los puntúas', 'ovStars'], 'ov-lang': ['Idiomas y tipo', 'ovLang'],
     'ov-fav': ['Autores favoritos', 'ovFav'], 'ov-genres': ['Lo que más lees', 'ovGenres'], 'ov-records': ['Récords', 'ovRecords'],
-    'ov-recent': ['Últimos leídos', 'ovRecent'], 'ov-toread': ['Por leer', 'ovToRead'] },
+    'ov-recent': ['Últimos leídos', 'ovRecent'], 'ov-toread': ['Leyendo y por leer', 'ovToRead'] },
   'Estadísticas': { 'st-tiles': ['Cifras principales', 'tiles'], 'st-year': ['Libros por año', 'yearChart'], 'st-stars': ['Por estrellas', 'starBars'],
     'st-authors': ['Autores más leídos', 'authorBars'], 'st-genres': ['Géneros', 'genreBars'], 'st-form': ['Forma', 'formBars'],
     'st-lang': ['Idioma', 'langBars'], 'st-avg': ['Media de estrellas por año', 'avgChart'] },
@@ -915,7 +930,7 @@ function renderOverview() {
   const perYear = span.length ? B.filter(b => b.year).length / span.length : 0;
   const now = yc.get(String(thisYear)) || 0, prev = yc.get(String(thisYear - 1)) || 0;
   const delta = now - prev;
-  const own = D.to_read.filter(t => t.owned).length;
+  const own = D.to_read.filter(t => !t.shelf && t.owned).length, nReading = D.to_read.filter(t => t.shelf === 'reading').length;
   const tiles = [
     ['Libros leídos', B.length, `desde ${years[0] || '—'} · ${B.filter(b => b.type === 'COMIC').length} cómics`],
     [`En ${thisYear}`, `${now}<span class="delta" style="color:${delta > 0 ? 'var(--good)' : delta < 0 ? 'var(--bad)' : 'var(--muted)'}">${delta > 0 ? '▲ ' + delta : delta < 0 ? '▼ ' + -delta : '= igual'}</span>`, `${prev} en ${thisYear - 1}`],
@@ -923,7 +938,7 @@ function renderOverview() {
     ['Media de estrellas', avgOf(B).toFixed(2) + '★', `${B.filter(rating).length} puntuados`],
     ['Obras maestras', B.filter(b => rating(b) === MAX()).length, `${MAX()} estrellas`],
     ['Autores distintos', counts(B, b => b.author).size, `${counts(B, genres).size} géneros`],
-    ['Por leer', D.to_read.length, `ya tienes ${own}`],
+    ['Por leer', D.to_read.filter(t => !t.shelf).length, nReading ? `ya tienes ${own} · leyendo ${nReading}` : `ya tienes ${own}`],
   ];
   $('#ovTiles').innerHTML = tiles.map(([l, v, f]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="foot" title="${esc(f)}">${esc(f)}</div></div>`).join('');
 
@@ -981,12 +996,14 @@ function renderOverview() {
   const recent = B.filter(b => b.year).slice().sort((a, b) => b.year - a.year || (b.date_read || '').localeCompare(a.date_read || '') || b.id - a.id).slice(0, 8);
   $('#ovRecent').innerHTML = recent.map(b => `<li>${b.cover ? `<img class="cv" src="${coverUrl(b.cover, 'S')}" alt="" loading="lazy" data-zoom="${esc(b.cover)}" title="Ver portada" onerror="this.style.visibility='hidden'">` : '<span class="cv"></span>'}<span class="yr">${b.year}</span><span class="t">${esc(b.title)}<br><span class="a">${esc(b.author)}</span></span>${starsHtml(rating(b))}</li>`).join('');
 
-  const ownedC = counts(D.to_read, t => t.owned || 'no');
+  const toRead = D.to_read.filter(t => !t.shelf), reading = D.to_read.filter(t => t.shelf === 'reading');
+  const ownedC = counts(toRead, t => t.owned || 'no');
   const OWN_L = { fisico: 'Físico', digital: 'Digital', ambos: 'Físico y digital', si: 'Lo tengo (sin formato)', no: 'No lo tengo' };
   const OWN_C = { fisico: 'var(--s1)', digital: 'var(--s3)', ambos: 'var(--s2)', si: 'var(--star)', no: 'var(--border)' };
-  $('#ovToRead').innerHTML = !D.to_read.length ? '<div class="empty">Lista vacía</div>' :
-    `<p class="hint">${D.to_read.length} títulos en la lista.</p>` + segBar(['fisico', 'digital', 'ambos', 'si', 'no'].filter(k => ownedC.get(k)).map(k => [k, ownedC.get(k)]), k => OWN_C[k], k => OWN_L[k]) +
-    `<ul class="recent" style="margin-top:10px">${D.to_read.slice(0, 5).map(t => `<li><span class="t">${esc(t.title)}<br><span class="a">${esc(t.author)}</span></span></li>`).join('')}</ul>`;
+  $('#ovToRead').innerHTML = (reading.length ? `<p class="hint">Leyendo ahora</p><ul class="recent" style="margin-bottom:12px">${reading.map(t => `<li><span class="t">${esc(t.title)}<br><span class="a">${esc(t.author)}</span></span>${progHtml(t, false)}</li>`).join('')}</ul>` : '') +
+    (!toRead.length ? (reading.length ? '' : '<div class="empty">Lista vacía</div>') :
+    `<p class="hint">${toRead.length} títulos por leer.</p>` + segBar(['fisico', 'digital', 'ambos', 'si', 'no'].filter(k => ownedC.get(k)).map(k => [k, ownedC.get(k)]), k => OWN_C[k], k => OWN_L[k]) +
+    `<ul class="recent" style="margin-top:10px">${toRead.slice(0, 5).map(t => `<li><span class="t">${esc(t.title)}<br><span class="a">${esc(t.author)}</span></span></li>`).join('')}</ul>`);
 }
 
 function lineChart(el, pts, { color = 'var(--s1)', height = 240 } = {}) {
@@ -1080,23 +1097,62 @@ function renderTop() {
 const OWNED = { fisico: '📕 Físico', digital: '📱 Digital', ambos: '📕📱 Físico y digital', si: 'Sí · ¿formato?' };
 const ownedPill = o => !o ? '<span style="color:var(--muted)">No</span>'
   : `<span class="pill ${o === 'si' ? 'comic' : 'yes'}" ${o === 'si' ? 'title="Pulsa Editar para indicar si es físico o digital"' : ''}>${OWNED[o] || esc(o)}</span>`;
-function renderToRead() {
-  const list = D.to_read;
-  const own = list.filter(t => t.owned).length, unk = list.filter(t => t.owned === 'si').length;
-  $('#trHint').innerHTML = `${list.length} títulos · ${own} ya los tienes${unk ? ` (${unk} sin indicar si es físico o digital)` : ''}. Cuando termines uno, pulsa <b>✓ Leído</b> y pasa a la biblioteca.`;
-  $('#trTable').innerHTML = !list.length ? '<div class="empty">No hay nada en la lista. Pulsa “+ Añadir”.</div>' :
-    `<table><thead><tr><th>Título</th><th>Autor</th><th>Lo tengo</th><th>Notas</th><th>Añadido</th><th></th></tr></thead><tbody>${
-      list.map(t => `<tr><td class="title">${esc(t.title)}</td><td>${esc(t.author)}</td><td>${ownedPill(t.owned)}</td>
-      <td class="notes">${esc(t.notes)}</td><td style="color:var(--muted)">${esc(t.added)}</td>
-      <td class="n"><button class="link" data-read="${t.id}">✓ Leído</button><button class="link" data-tredit="${t.id}">Editar</button></td></tr>`).join('')}</tbody></table>`;
+// Estanterías: "" = Por leer, reading = Leyendo, paused = En pausa, dnf = Abandonado (todas en data/to_read.csv)
+const SHELF_ORDER = ['reading', '', 'paused', 'dnf'];
+const SHELF = { reading: 'Leyendo', '': 'Por leer', paused: 'En pausa', dnf: 'Abandonado' };
+const SHELF_H2 = { reading: 'Leyendo ahora', '': 'Próximos títulos', paused: 'En pausa', dnf: 'Abandonados' };
+let trShelf = null;
+try { const v = localStorage.getItem('shelf'); if (v !== null && v in SHELF) trShelf = v; } catch (e) {}
+const pct = t => t.pages && t.page !== '' && t.page != null ? Math.min(100, Math.round(t.page / t.pages * 100)) : null;
+function progHtml(t, editable = true) {
+  const p = pct(t);
+  const bar = `<span class="track" title="${p === null ? 'Sin progreso' : p + '%'}"><span class="fill" style="width:${p || 0}%"></span></span>`;
+  if (!editable) return `<span class="prog">${bar}${p === null ? '' : `<span class="pct">${p}%</span>`}</span>`;
+  return `<span class="prog">${bar}<input type="number" min="0" max="${t.pages || 100000}" value="${esc(t.page ?? '')}" data-page="${t.id}" title="Página por la que vas" aria-label="Página por la que vas">` +
+    `<span class="pct">${t.pages ? `/ ${t.pages}` : '/ ?'}${p === null ? '' : ` · ${p}%`}</span></span>`;
 }
+function renderToRead() {
+  const n = k => D.to_read.filter(t => (t.shelf || '') === k).length;
+  if (trShelf === null || !(trShelf in SHELF)) trShelf = n('reading') ? 'reading' : '';
+  const shelf = trShelf, list = D.to_read.filter(t => (t.shelf || '') === shelf);
+  $('#trShelves').innerHTML = SHELF_ORDER.map(k => `<button type="button" data-shelf="${k}" class="${k === shelf ? 'active' : ''}">${SHELF[k]}<span class="n">${n(k)}</span></button>`).join('');
+  $('#trH2').textContent = SHELF_H2[shelf];
+  const own = list.filter(t => t.owned).length, unk = list.filter(t => t.owned === 'si').length;
+  $('#trHint').innerHTML = shelf === '' ? `${list.length} títulos · ${own} ya los tienes${unk ? ` (${unk} sin indicar si es físico o digital)` : ''}. Cuando termines uno, pulsa <b>✓ Leído</b> y pasa a la biblioteca.`
+    : shelf === 'reading' ? 'Apunta la página por la que vas y verás tu progreso. Cuando lo termines, pulsa <b>✓ Leído</b> y pasa a la biblioteca.'
+    : shelf === 'paused' ? 'Libros que has dejado a medias por ahora. Pulsa <b>▶ Retomar</b> para volver a Leyendo.'
+    : 'Libros que has decidido no terminar. No cuentan en tus estadísticas.';
+  const progress = shelf === 'reading' || shelf === 'paused';
+  const actions = t => (shelf === '' ? `<button class="link" data-start="${t.id}">▶ Empezar</button>` : shelf === 'paused' || shelf === 'dnf' ? `<button class="link" data-start="${t.id}">▶ Retomar</button>` : '') +
+    (shelf === 'dnf' ? '' : `<button class="link" data-read="${t.id}">✓ Leído</button>`) + `<button class="link" data-tredit="${t.id}">Editar</button>`;
+  const empty = { '': 'No hay nada en la lista. Pulsa “+ Añadir”.', reading: 'No estás leyendo nada. Pulsa “▶ Empezar” en Por leer o “+ Añadir”.', paused: 'No tienes libros en pausa.', dnf: 'No has abandonado ningún libro.' };
+  $('#trTable').innerHTML = !list.length ? `<div class="empty">${empty[shelf]}</div>` :
+    `<table><thead><tr><th>Título</th><th>Autor</th>${progress ? '<th>Progreso</th>' : ''}<th>Lo tengo</th><th>Notas</th><th>Añadido</th><th></th></tr></thead><tbody>${
+      list.map(t => `<tr><td class="title">${esc(t.title)}</td><td>${esc(t.author)}</td>${progress ? `<td>${progHtml(t)}</td>` : ''}<td>${ownedPill(t.owned)}</td>
+      <td class="notes">${esc(t.notes)}</td><td style="color:var(--muted)">${esc(t.added)}</td>
+      <td class="n">${actions(t)}</td></tr>`).join('')}</tbody></table>`;
+}
+const saveTr = (id, changes) => saveFile('to_read', D.to_read.map(t => String(t.id) === String(id) ? { ...t, ...changes } : t));
+$('#trShelves').onclick = e => {
+  const b = e.target.closest('[data-shelf]'); if (!b) return;
+  trShelf = b.dataset.shelf; try { localStorage.setItem('shelf', trShelf); } catch (err) {}
+  renderToRead();
+};
+$('#trTable').addEventListener('change', async e => {
+  const i = e.target.closest('[data-page]'); if (!i) return;
+  const t = D.to_read.find(x => String(x.id) === i.dataset.page);
+  let page = i.value === '' ? '' : Math.max(0, parseInt(i.value, 10) || 0);
+  if (t.pages && page > t.pages) page = +t.pages;
+  await saveTr(t.id, { page });
+});
 let editingTr = null;
 function openTr(t) {
   editingTr = t || null;
   const f = $('#trForm');
   f.reset();
-  $('#trTitle').textContent = t ? 'Editar' : 'Añadir a “Por leer”';
+  $('#trTitle').textContent = t ? 'Editar' : trShelf === 'reading' ? 'Añadir a “Leyendo”' : 'Añadir a “Por leer”';
   f.title.value = t?.title || ''; f.author.value = t?.author || ''; f.owned.value = t?.owned || ''; f.notes.value = t?.notes || '';
+  f.shelf.value = t ? (t.shelf || '') : (trShelf || ''); f.page.value = t?.page ?? ''; f.pages.value = t?.pages ?? '';
   $('#trDel').style.display = t ? '' : 'none';
   $('#trDlg').showModal();
 }
@@ -1105,7 +1161,8 @@ $('#trCancel').onclick = () => $('#trDlg').close();
 $('#trForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target;
-  const row = { id: editingTr?.id || '', title: f.title.value.trim(), author: f.author.value.trim(), owned: f.owned.value, notes: f.notes.value.trim(), added: editingTr?.added || D.today };
+  const row = { id: editingTr?.id || '', title: f.title.value.trim(), author: f.author.value.trim(), owned: f.owned.value, notes: f.notes.value.trim(), added: editingTr?.added || D.today,
+    shelf: f.shelf.value, page: f.page.value, pages: f.pages.value };
   const rows = editingTr ? D.to_read.map(t => t.id === editingTr.id ? row : t) : D.to_read.concat(row);
   await saveFile('to_read', rows);
   $('#trDlg').close();
@@ -1116,8 +1173,9 @@ $('#trDel').onclick = async () => {
   $('#trDlg').close();
 };
 document.addEventListener('click', e => {
-  const r = e.target.closest('[data-read]'), ed = e.target.closest('[data-tredit]');
+  const r = e.target.closest('[data-read]'), ed = e.target.closest('[data-tredit]'), st = e.target.closest('[data-start]');
   if (ed) openTr(D.to_read.find(t => String(t.id) === ed.dataset.tredit));
+  if (st) saveTr(st.dataset.start, { shelf: 'reading' }).then(() => toast('Movido a Leyendo'));
   if (r) {
     const t = D.to_read.find(x => String(x.id) === r.dataset.read);
     openBook(null, { title: t.title, author: t.author, year: D.today.slice(0, 4), notes: t.notes }, t);
@@ -1269,7 +1327,7 @@ function showPreview(p) {
   impData = p;
   $('#impResult').innerHTML = `${p.source ? `<p class="hint" style="margin:10px 0 0">Formato reconocido: <b>${esc(p.source)}</b>. Las estrellas se han pasado a tu escala de ${MAX()}.</p>` : ''}<div class="imp-sum">
       <div><b>${p.books.length}</b>libros nuevos</div><div><b>${p.books_dup}</b>ya estaban (se saltan)</div>
-      <div><b>${p.to_read.length}</b>nuevos en “Por leer”</div>${p.to_read_dup ? `<div><b>${p.to_read_dup}</b>por leer repetidos</div>` : ''}</div>
+      <div><b>${p.to_read.length}</b>nuevos en las estanterías</div>${p.to_read_dup ? `<div><b>${p.to_read_dup}</b>por leer repetidos</div>` : ''}</div>
     ${p.skipped_sheets.length ? `<p class="hint">Hojas sin libros reconocibles: ${p.skipped_sheets.map(esc).join(', ')}</p>` : ''}
     ${p.books.length ? `<div class="scroll"><table><thead><tr><th>Año</th><th>Título</th><th>Autor</th><th>★</th><th>Forma</th><th>Género</th></tr></thead><tbody>
       ${p.books.map(b => `<tr><td>${esc(b.year)}</td><td>${esc(b.title)}</td><td>${esc(b.author)}</td><td>${b.rating || ''}</td><td>${esc(b.form)}</td><td>${esc(b.genre)}</td></tr>`).join('')}
@@ -1280,7 +1338,7 @@ $('#impGo').onclick = async () => {
   try {
     await api('/api/import/apply', { books: impData.books, to_read: impData.to_read });
     $('#impDlg').close();
-    toast(`Importados ${impData.books.length} libros y ${impData.to_read.length} por leer`);
+    toast(`Importados ${impData.books.length} libros y ${impData.to_read.length} en las estanterías`);
     load();
   } catch (err) { toast(err.message, 6000); }
 };
@@ -1346,7 +1404,7 @@ function renderHardcover() {
   };
   $('#hcPush').onclick = async () => {
     const n = D.books.length + D.to_read.length, mins = Math.ceil(n * 2.2 / 60);
-    if (!confirm(`¿Enviar a Hardcover tus ${D.books.length} libros (como «Leído», con tus estrellas pasadas a 5) y los ${D.to_read.length} de «Por leer» (como «Quiero leer»)?\n\nLos que ya tengas en Hardcover se saltan. Cada libro se busca por título y autor y solo se añade si coincide bien. Tardará unos ${mins} minutos (Hardcover limita a 60 peticiones por minuto). Puedes seguir usando la app mientras tanto.`)) return;
+    if (!confirm(`¿Enviar a Hardcover tus ${D.books.length} libros (como «Leído», con tus estrellas pasadas a 5) y los ${D.to_read.length} de tus estanterías (Por leer, Leyendo, En pausa y Abandonado, con el mismo estado en Hardcover)?\n\nLos que ya tengas en Hardcover se saltan. Cada libro se busca por título y autor y solo se añade si coincide bien. Tardará unos ${mins} minutos (Hardcover limita a 60 peticiones por minuto). Puedes seguir usando la app mientras tanto.`)) return;
     try { await api('/api/hardcover/push', {}); loadHardcover(); } catch (err) { toast(err.message, 6000); }
   };
   $('#hcLogout').onclick = async () => { if (!confirm('¿Desconectar Hardcover de esta app?')) return; await api('/api/hardcover/logout', {}); loadHardcover(); };
@@ -1378,7 +1436,7 @@ function expUpdate() {
     ? `Formato de Goodreads. Súbelo en Goodreads (My Books → Import and export), StoryGraph o Hardcover. Las estrellas se pasan de ${MAX()} a 5. Sin ISBN, cada web busca los libros por título y autor y puede no encontrar alguno.`
     : f.format.value === 'csv'
     ? 'CSV: un archivo de texto con una sola tabla (sin la hoja Top ni la leyenda). Se abre con Excel, Google Sheets, Numbers…'
-    : f.what.value === 'all' ? 'Excel con hojas: Libros, Top, Por leer y Leyenda.' : 'Excel con la tabla elegida.';
+    : f.what.value === 'all' ? 'Excel con hojas: Libros, Top, Por leer (con todas las estanterías) y Leyenda.' : 'Excel con la tabla elegida.';
 }
 $('#expForm').addEventListener('change', expUpdate);
 $('#expCancel').onclick = () => $('#expDlg').close();
