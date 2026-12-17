@@ -1465,6 +1465,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/i18n_en.js":
             with open(os.path.join(APP_DIR, "i18n_en.js"), "rb") as f:
                 return self.send(200, f.read(), "text/javascript")
+        m = re.fullmatch(r"/assets/([a-z0-9-]+\.(woff2|webp))", self.path)
+        if m:
+            fp = os.path.join(APP_DIR, "assets", m.group(1))
+            if os.path.isfile(fp):
+                with open(fp, "rb") as f:
+                    return self.send(200, f.read(), "font/woff2" if m.group(2) == "woff2" else "image/webp")
         if self.path == "/icon.ico":
             with open(os.path.join(APP_DIR, "icon.ico"), "rb") as f:
                 return self.send(200, f.read(), "image/x-icon")

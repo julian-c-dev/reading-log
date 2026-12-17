@@ -55,6 +55,7 @@ def pyinstaller():
            "--add-data", f"{os.path.join(APP, 'i18n_en.js')}{sep}.",
            "--add-data", f"{os.path.join(APP, 'icon.ico')}{sep}.",
            "--add-data", f"{os.path.join(APP, 'icon.png')}{sep}.",
+           "--add-data", f"{os.path.join(APP, 'assets')}{sep}assets",
            "--hidden-import", "openpyxl", "--hidden-import", "tkinter", "--hidden-import", "tkinter.filedialog",
            "--distpath", DIST, "--workpath", BUILD, "--specpath", BUILD]
     if IS_MAC:
