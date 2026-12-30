@@ -367,6 +367,15 @@ button.small { padding: 6px 12px; font-size: 13px; border-radius: 999px; }
 .ych { font-size: 11px; font-weight: 700; text-align: center; padding: 5px 0; border-radius: 6px 6px 0 0; color: var(--text-2); }
 .ych.now { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .ych.prev { background: color-mix(in srgb, var(--text-2) 10%, transparent); }
+.ych { position: relative; }
+.ych .ycsel { appearance: none; -webkit-appearance: none; border: 0; background: transparent; box-shadow: none; min-width: 0; max-width: none; width: 100%;
+  height: auto; padding: 0 14px 0 4px; margin: 0; font: inherit; color: inherit; text-align: center; text-align-last: center; cursor: pointer; border-radius: 6px;
+  background-image: none; }
+.ych .ycsel:hover, .ych .ycsel:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); outline: none; }
+.ych:has(.ycsel)::after { content: ''; position: absolute; inset-inline-end: 8px; top: 50%; width: 5px; height: 5px; margin-top: -4px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); pointer-events: none; opacity: .7; }
+.ych .ycsel option { color: var(--text); background: var(--surface); }
+.ycreset { font-size: 12px; padding: 0; }
 .ycgt { grid-column: 1 / -1; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent);
   padding: 10px 0 4px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
 .yctab .yck { font-size: 14.5px; color: var(--text-2); padding: 7px 0; }
@@ -494,6 +503,135 @@ button { white-space: nowrap; }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .grid3 .card, .grid2 .card { margin-bottom: 0; }
 .grid2 + .grid3, .grid2 + .grid2, .grid3 + .grid2 { margin-top: 16px; }
+/* settings: side menu + one section at a time */
+.setlayout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
+.setnav { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.setsearch { position: relative; display: block; }
+.setsearch svg { position: absolute; inset-inline-start: 11px; top: 50%; width: 16px; height: 16px; margin-top: -8px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.setsearch input { width: 100%; padding-inline-start: 34px; }
+#setNav { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; background: none; border: 0; overflow: visible; }
+#setNav button { margin: 0; display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; border: 0; background: transparent; box-shadow: none;
+  padding: 9px 12px; border-radius: 10px; color: var(--text-2); font-weight: 550; transform: none; }
+#setNav button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+#setNav button:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+#setNav button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+#setNav button.on svg { opacity: 1; }
+.setsec /* restore a backup */
+.setcards > .restorecard { grid-column: 1 / -1; }
+.rslist { display: flex; flex-direction: column; margin: 10px 0 4px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.rsrow { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
+.rsrow + .rsrow, .rspanel + .rsrow { border-top: 1px solid var(--border); }
+.rsdate { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rsnew { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.rssize { margin-inline-start: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rsmore { padding: 8px 12px; text-align: start; border-top: 1px solid var(--border) !important; }
+.rslist .empty { padding: 14px; }
+.rspanel { padding: 12px 14px 14px; background: color-mix(in srgb, var(--accent) 6%, transparent); border-top: 1px solid var(--border); }
+.actions + .rspanel { border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+.rstab { display: grid; grid-template-columns: max-content 90px 90px; gap: 4px 18px; align-items: center; margin-bottom: 6px; }
+.rstab b { text-align: center; font-variant-numeric: tabular-nums; }
+.rsh { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; }
+.rswarn { margin: 8px 0 2px; color: var(--bad); font-size: 13px; }
+.rslost { margin: 2px 0 0; padding-inline-start: 20px; font-size: 13px; color: var(--text-2); }
+button.dangerfill { background: var(--bad); border-color: var(--bad); color: #fff; }
+/* reading goal strip */
+#tab-overview .card.goalbar { margin-bottom: 12px; padding: 7px 16px; }
+.goalrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 34px; }
+.goalic { font-size: 20px; line-height: 1; }
+.goaltitle { font-family: var(--font-display); font-weight: 700; font-size: 16px; white-space: nowrap; }
+.goalnum { font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+.goalnum b { font-size: 20px; color: var(--text); }
+.goaltrack { position: relative; flex: 1 1 220px; min-width: 160px; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.goalfill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--accent); transition: width .5s ease; }
+.goalfill.full { background: var(--good); }
+.goalexp { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-inline-start: -1px; border-radius: 2px; background: var(--text); opacity: .55; }
+.goalmeta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.goalpill { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.goalpill.ok { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.goalpill.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.goalneed { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.goalhint { color: var(--text-2); }
+.goallbl { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.goallbl input { width: 90px; }
+.goalrow .spacer { flex: 1; }
+.goalrow .iconbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .goalfill { transition: none; } }
+/* "Personalizar esta página" */
+.ovsep { margin: 0 10px; color: var(--muted); }
+.ovhero.single { grid-template-columns: minmax(0, 1fr); }
+.sgrid { grid-auto-flow: row dense; }
+.editing [data-block] { outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 4px; cursor: grab; }
+.editing [data-block].dragging { opacity: .35; }
+.editing .card, .editing .tiles { position: relative; }
+.editing [data-block]:not(.dragging) { animation: cardWiggle .45s ease-in-out 2; }
+@keyframes cardWiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-.35deg); } 75% { transform: rotate(.35deg); } }
+.cardoff > :not(.cardctl) { opacity: .32; filter: grayscale(.7); }
+.cardoff { border-style: dashed; }
+.cardctl { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 6; display: flex; align-items: center; gap: 2px; padding: 3px;
+  border-radius: 999px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 18px rgb(0 0 0 / .28); }
+.cardctl button { padding: 3px 9px; font-size: 12px; font-weight: 600; line-height: 1.4; border: 0; border-radius: 999px; background: transparent; box-shadow: none; transform: none; color: var(--text-2); }
+.cardctl button:hover, .cardctl button:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
+.cardctl [data-cc="hide"]:hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.tiles > .cardctl { top: -15px; }
+.cardctl .cc-grip { padding: 0 6px; color: var(--muted); font-size: 15px; cursor: grab; }
+.custbar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px;
+  max-width: calc(100vw - 24px); padding: 10px 12px; padding-inline-start: 18px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--accent); box-shadow: 0 12px 34px rgb(0 0 0 / .35); }
+.custbar[hidden] { display: none; }
+.custtxt { font-size: 13.5px; color: var(--text-2); }
+body.customizing main, body.customizing .tab.editing { padding-bottom: 90px; }
+@media (max-width: 760px) { .custbar { border-radius: 16px; flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .editing [data-block]:not(.dragging) { animation: none; } }
+/* Ajustes > Copias de seguridad: the cloud card takes two columns */
+.setbody { container-type: inline-size; }
+.setsec[data-sec="backups"] .setcards { grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); align-items: stretch; }
+.setsec[data-sec="backups"] .setcards > .restorecard { grid-column: 1 / -1; }
+@container (max-width: 720px) { .setsec[data-sec="backups"] .setcards { grid-template-columns: minmax(0, 1fr); } }
+.bdays { display: flex; flex-direction: column; gap: 4px; }
+.bdrow { display: inline-flex; align-items: center; gap: 8px; }
+.bdays .hint { margin: 0; font-size: 12px; }
+#bfList table { width: 100%; }
+#bfList td code { word-break: break-all; }
+.bfsug { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin: 0 0 6px; border: 1px solid var(--border); border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.bfsug code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--text-2); }
+.bfsug button { flex: none; }
+/* Ajustes: layouts per section, so no card leaves a gap */
+.setsec[data-sec="general"] .setcards, .setsec[data-sec="connections"] .setcards, .setsec[data-sec="about"] .setcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.setsec[data-sec="views"] .setcards > .card { grid-column: 1 / -1; }
+.setsec[data-sec="views"] .fchoices { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.setsec[data-sec="general"] .setcards > .goalcard { grid-column: 1 / -1; }
+.setcards > .card.goalcard { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
+.goalcard .gctext { flex: 1 1 320px; }
+.goalcard .gctext .hint { margin-bottom: 0; }
+.gcfield { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.gcfield input { width: 100px; }
+.goalcard .gcnote { margin: 0; }
+.starsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; align-items: start; }
+.starleft { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.starleft .hint { margin: 0; }
+.starleft .chk { display: flex; align-items: center; gap: 8px; }
+.starright h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.starright .kv input { width: 100%; }
+@container (max-width: 720px) {
+  .setsec[data-sec="general"] .setcards, .starsplit { grid-template-columns: minmax(0, 1fr); }
+}
+.setgroup { margin-top: 4px; }
+.setcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: stretch; }
+.setcards > .card { margin-bottom: 0; display: flex; flex-direction: column; }
+.setcards > .card > .savenote { margin-top: auto; padding-top: 10px; }
+.setcards > .clcard, .setsec[data-sec="connections"] .setcards > .card:last-child, .setsec[data-sec="library"] .setcards > .card { grid-column: 1 / -1; }
+.setcards > .card[hidden], .setsec[hidden] { display: none; }
+.setsec:not([hidden]) { animation: setIn .18s ease-out; }
+@keyframes setIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .setsec:not([hidden]) { animation: none; } }
+.savenote { margin: 10px 0 0; font-size: 12px; }
+@media (max-width: 900px) {
+  .setlayout { grid-template-columns: minmax(0, 1fr); }
+  .setnav { position: static; }
+  #setNav { flex-direction: row; overflow-x: auto !important; gap: 4px; padding-bottom: 2px; }
+  #setNav button { width: auto; white-space: nowrap; flex: none; }
+}
 .setgroup { font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--eyebrow); margin: 34px 2px 12px; }
 #tab-settings > .setgroup:first-child { margin-top: 6px; }
 .tile .delta { font-size: 12px; margin-inline-start: 6px; font-weight: 500; }
@@ -654,13 +792,14 @@ nav button.active { border-bottom-width: 3px; }
       <p class="hint" style="margin-top:14px">Si ya tienes una lista en Excel, impórtala: la app reconoce columnas como Título, Autor, Año, Estrellas o Género.
         En Ajustes puedes elegir de 5 a 10 estrellas y dónde guardar las copias de seguridad.</p>
     </div>
+    <div class="card goalbar" id="ovGoal"></div>
     <div class="ovhero" id="ovMain">
       <div class="card">
         <div class="cardhead"><h2>Leyendo ahora</h2><button class="link" data-goto="toread"><span>Estanterías</span> →</button></div>
         <div id="ovReading"></div>
       </div>
       <div class="card">
-        <div class="cardhead"><h2>Este año frente al anterior</h2><span id="ovYearNum" hidden></span></div>
+        <div class="cardhead"><h2 id="ovCmpTitle">Comparativa de años</h2><span id="ovYearNum" hidden></span></div>
         <div id="ovThisYear"></div>
       </div>
     </div>
@@ -674,7 +813,7 @@ nav button.active { border-bottom-width: 3px; }
       <p class="hint" id="ovNextHint"></p>
       <div class="covrow" id="ovNext"></div>
     </div>
-    <p class="ovmore" id="ovMore"><button class="link" data-goto="stats"><span>Ver estadísticas</span> →</button></p>
+    <p class="ovmore" id="ovMore"><button class="link" data-customize="overview">✏️ Personalizar esta página</button><span class="ovsep" aria-hidden="true">·</span><button class="link" data-goto="stats"><span>Ver estadísticas</span> →</button></p>
   </section>
 
   <div id="filters" style="display:none">
@@ -725,6 +864,7 @@ nav button.active { border-bottom-width: 3px; }
       <div class="card s4"><h2>Autores favoritos</h2><p class="hint">Mejor media, con 2 o más libros.</p><div id="favAuthors"></div></div>
       <div class="card s4"><h2>Géneros</h2><p class="hint">Cada etiqueta separada por comas cuenta por separado. Los 20 más frecuentes.</p><div id="genreBars"></div></div>
     </div>
+    <p class="ovmore"><button class="link" data-customize="stats">✏️ Personalizar esta página</button></p>
   </section>
 
   <section class="tab" id="tab-top">
@@ -752,9 +892,25 @@ nav button.active { border-bottom-width: 3px; }
   </section>
 
   <section class="tab" id="tab-settings">
-    <h2 class="setgroup">Apariencia</h2>
-    <div class="grid2">
-      <div class="card">
+    <div class="setlayout">
+      <aside class="setnav">
+        <label class="setsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="setSearch" placeholder="Buscar en ajustes…" aria-label="Buscar en ajustes"></label>
+        <nav id="setNav" aria-label="Secciones de ajustes">
+          <button type="button" data-sec="general"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg><span>General</span></button>
+          <button type="button" data-sec="ratings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Valoraciones</span></button>
+          <button type="button" data-sec="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.8-1 3 15.5-3.8 1z"/></svg><span>Biblioteca</span></button>
+          <button type="button" data-sec="views"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Vistas</span></button>
+          <button type="button" data-sec="backups"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Copias de seguridad</span></button>
+          <button type="button" data-sec="connections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>Importar y conexiones</span></button>
+          <button type="button" data-sec="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Datos y acerca de</span></button>
+        </nav>
+      </aside>
+      <div class="setbody">
+      <div class="setsec" data-sec="general">
+        <h2 class="setgroup">General</h2>
+        <div class="setcards">
+            <div class="card">
         <h2>Idioma de la app</h2>
         <p class="hint">Elige el idioma de la app. Se recarga la página.</p>
         <div class="langpicks" id="langPicks" role="radiogroup" data-notr></div>
@@ -764,22 +920,40 @@ nav button.active { border-bottom-width: 3px; }
         <p class="hint">Elige cómo se ve la app. Se guarda en este ordenador.</p>
         <div class="themepicks" id="themePicks"></div>
       </div>
-      <div class="card">
-        <h2>Estrellas</h2>
-        <p class="hint">Escala de puntuación (de 5 a 10 estrellas) y qué significa cada nivel.</p>
-        <div class="toolbar">
-          <label>Escala <select id="maxStars"></select></label>
-          <label class="hint" style="margin:0"><input type="checkbox" id="convertStars" checked> Convertir mis puntuaciones a la nueva escala</label>
-          <button id="saveMaxStars">Cambiar escala</button>
-        </div>
-        <p class="hint" id="maxStarsHint"></p>
-        <div class="kv" id="legendEdit"></div>
-        <div class="actions" style="justify-content:flex-start"><button class="primary" id="saveLegend">Guardar leyenda</button></div>
+      <div class="card goalcard">
+        <div class="gctext"><h2>Reto de lectura</h2>
+          <p class="hint">Cuántas obras quieres leer este año. En el Resumen verás si vas al día.</p></div>
+        <label class="gcfield"><span>Obras este año</span><input type="number" id="goalSet" min="0" max="9999" step="1"></label>
+        <p class="hint gcnote">(0 = sin reto) · Los cambios se guardan solos.</p>
       </div>
-    </div>
-    <h2 class="setgroup">Tu biblioteca</h2>
-    <div class="grid2">
-      <div class="card clcard">
+        </div>
+      </div>
+      <div class="setsec" data-sec="ratings">
+        <h2 class="setgroup">Valoraciones</h2>
+        <div class="setcards">
+      <div class="card starcard">
+        <h2>Estrellas</h2>
+        <div class="starsplit">
+          <div class="starleft">
+            <p class="hint">Escala de puntuación (de 5 a 10 estrellas) y qué significa cada nivel.</p>
+            <label class="gcfield"><span>Escala</span><select id="maxStars"></select></label>
+            <label class="hint chk"><input type="checkbox" id="convertStars" checked> Convertir mis puntuaciones a la nueva escala</label>
+            <button id="saveMaxStars">Cambiar escala</button>
+            <p class="hint" id="maxStarsHint"></p>
+          </div>
+          <div class="starright">
+            <h3>Leyenda</h3>
+            <div class="kv" id="legendEdit"></div>
+            <p class="hint savenote">Los cambios se guardan solos.</p>
+          </div>
+        </div>
+      </div>
+        </div>
+      </div>
+      <div class="setsec" data-sec="library">
+        <h2 class="setgroup">Biblioteca</h2>
+        <div class="setcards">
+            <div class="card clcard">
         <h2>Clasificación</h2>
         <p class="hint">Cambia de un plumazo el formato, el tipo de obra y los géneros de todas tus obras. Si pones a un valor el nombre de otro, se juntan. Nada se aplica hasta que pulses «Guardar cambios».</p>
         <div class="clcols">
@@ -794,18 +968,6 @@ nav button.active { border-bottom-width: 3px; }
         <div class="actions clbar"><span class="hint" id="clPending"></span><span class="spacer"></span>
           <button type="button" id="clDiscard">Descartar</button><button type="button" class="primary" id="clSave">Guardar cambios</button></div>
       </div>
-    </div>
-    <div class="grid2">
-      <div class="card">
-        <h2>Filtros</h2>
-        <p class="hint">Elige qué filtros salen arriba en Biblioteca y Estadísticas. Al quitar uno, también se borra lo que tuviera puesto.</p>
-        <div id="filterChoices" class="fchoices"></div>
-      </div>
-      <div class="card">
-        <h2>Qué estadísticas mostrar</h2>
-        <p class="hint">Quita las tarjetas que no te interesen del Resumen y de Estadísticas.</p>
-        <div id="cardChoices"></div>
-      </div>
       <div class="card">
         <h2>Autores e idiomas</h2>
         <p class="hint">Para corregir de golpe un autor o un idioma escrito de varias formas (p. ej. “Tolstoi” → “Tolstói”). Cambia el valor en todos los libros. Los formatos, tipos de obra y géneros se cambian en Clasificación.</p>
@@ -817,19 +979,35 @@ nav button.active { border-bottom-width: 3px; }
         </div>
         <div class="actions" style="justify-content:flex-start"><button class="primary" id="rnGo">Cambiar</button><span class="hint" id="rnInfo" style="margin:0"></span></div>
       </div>
-    </div>
-    <h2 class="setgroup">Copias de seguridad y datos</h2>
-    <div class="grid2">
+        </div>
+      </div>
+      <div class="setsec" data-sec="views">
+        <h2 class="setgroup">Vistas</h2>
+        <div class="setcards">
+            <div class="card">
+        <h2>Filtros</h2>
+        <p class="hint">Elige qué filtros salen arriba en Biblioteca y Estadísticas. Al quitar uno, también se borra lo que tuviera puesto.</p>
+        <div id="filterChoices" class="fchoices"></div>
+      </div>
       <div class="card">
+        <h2>Qué estadísticas mostrar</h2>
+        <p class="hint">Quita las tarjetas que no te interesen del Resumen y de Estadísticas.</p>
+        <div id="cardChoices"></div>
+      </div>
+        </div>
+      </div>
+      <div class="setsec" data-sec="backups">
+        <h2 class="setgroup">Copias de seguridad</h2>
+        <div class="setcards">
+            <div class="card">
         <h2>Backups en Excel</h2>
         <p class="hint">La app guarda sola una copia completa en Excel cada cierto tiempo (al abrirla y cada hora comprueba si toca). Se guardan las 30 últimas en la carpeta <code>backups</code> y en cada carpeta de copia de abajo.</p>
         <div class="kv">
           <span class="k">Hacer backup cada</span>
-          <span><input type="number" id="backupDays" min="0" step="1" style="width:70px"> días <span class="hint">(0 = solo a mano)</span></span>
+          <span class="bdays"><span class="bdrow"><input type="number" id="backupDays" min="0" step="1" style="width:70px"> días</span><span class="hint">(0 = solo a mano)</span></span>
           <span class="k">Último backup</span><span id="lastBackup">—</span>
         </div>
         <div class="actions" style="justify-content:flex-start">
-          <button class="primary" id="saveBackupDays">Guardar</button>
           <button id="backupNow">Hacer backup ahora</button>
           <button class="link" data-open="backups">Abrir carpeta backups</button>
         </div>
@@ -845,17 +1023,21 @@ nav button.active { border-bottom-width: 3px; }
           <button id="bfAdd">Añadir</button>
         </div>
       </div>
-      <div class="card">
-        <h2>Tus datos</h2>
-        <p class="hint">Todo se guarda en este ordenador, en archivos que puedes abrir con Excel. Nada se envía a internet.</p>
-        <div class="kv"><span class="k">Carpeta</span><code id="rootPath" style="word-break:break-all"></code>
-          <span class="k">Versión</span><span id="appVersion"></span></div>
-        <div class="actions" style="justify-content:flex-start"><button class="link" data-open="root">Abrir carpeta de datos</button></div>
+      <div class="card restorecard">
+        <h2>Restaurar una copia</h2>
+        <p class="hint">Vuelve tu biblioteca y tus estanterías a como estaban en una copia. Antes de restaurar, la app guarda una copia del estado actual, así que siempre puedes deshacerlo.</p>
+        <div id="rsList" class="rslist"></div>
+        <div class="actions" style="justify-content:flex-start">
+          <button type="button" id="rsFile">📂 Restaurar desde un archivo…</button>
+          <input type="file" id="rsFileInput" accept=".xlsx" hidden>
+        </div>
       </div>
-    </div>
-    <h2 class="setgroup">Importar, exportar y conexiones</h2>
-    <div class="grid2">
-      <div class="card">
+        </div>
+      </div>
+      <div class="setsec" data-sec="connections">
+        <h2 class="setgroup">Importar y conexiones</h2>
+        <div class="setcards">
+            <div class="card">
         <h2>Importar y exportar</h2>
         <p class="hint">Importar acepta <b>Excel (.xlsx) y CSV</b>: tu Excel original (Autor, Título, Idioma, Estrellas, …, Año), cualquier tabla con cabeceras (Título, Autor, Año…) y los archivos que exporta esta app. Los libros que ya están (mismo título y autor) se saltan.</p>
         <div class="actions" style="justify-content:flex-start">
@@ -871,8 +1053,6 @@ nav button.active { border-bottom-width: 3px; }
         <div class="actions" style="justify-content:flex-start"><button id="olEnrich">Completar mi biblioteca</button></div>
         <div id="olProgress" class="hint"></div>
       </div>
-    </div>
-    <div class="grid2">
       <div class="card">
         <h2>Goodreads, StoryGraph y Hardcover</h2>
         <p class="hint">Pasa tus libros entre esta app y las redes sociales de lectura.</p>
@@ -899,11 +1079,38 @@ nav button.active { border-bottom-width: 3px; }
           </div>
         </div>
       </div>
+        </div>
+      </div>
+      <div class="setsec" data-sec="about">
+        <h2 class="setgroup">Datos y acerca de</h2>
+        <div class="setcards">
+            <div class="card">
+        <h2>Tus datos</h2>
+        <p class="hint">Todo se guarda en este ordenador, en archivos que puedes abrir con Excel. Nada se envía a internet.</p>
+        <div class="kv"><span class="k">Carpeta</span><code id="rootPath" style="word-break:break-all"></code></div>
+        <div class="actions" style="justify-content:flex-start"><button class="link" data-open="root">Abrir carpeta de datos</button></div>
+      </div>
+      <div class="card">
+        <h2>Acerca de</h2>
+        <p class="hint">Esta app es libre y de código abierto (licencia MIT). No tiene anuncios ni telemetría: el desarrollador no recibe ningún dato tuyo.</p>
+        <div class="kv"><span class="k">Versión</span><span id="appVersion"></span>
+          <span class="k">Licencia</span><span>MIT</span>
+          <span class="k">Código</span><code data-notr>github.com/julian-c-dev/reading-log</code></div>
+      </div>
+        </div>
+      </div>
+        <div class="empty" id="setNoMatch" hidden>No hay ningún ajuste con ese texto.</div>
+      </div>
     </div>
   </section>
 </main>
 
 <div id="rowMenu" class="rowmenu" role="menu" hidden></div>
+<div class="custbar" id="custBar" hidden role="region" aria-label="Personalizar esta página">
+  <span class="custtxt">Arrastra las tarjetas o usa las flechas para ordenarlas. Oculta las que no quieras ver.</span>
+  <button type="button" class="link" id="custReset">Restablecer</button>
+  <button type="button" class="primary" id="custDone">Listo</button>
+</div>
 <dialog id="bookDlg">
   <form method="dialog" id="bookForm">
     <h3 id="bookTitle">Libro</h3>
@@ -1056,7 +1263,7 @@ function trNode(root) {
     if (n.nodeType === 3) {
       if (!skipText(n)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
     } else {
-      for (const a of ['placeholder', 'title']) { const v = n.getAttribute(a); if (v) { const x = tr(v); if (x !== v) n.setAttribute(a, x); } }
+      for (const a of ['placeholder', 'title', 'aria-label']) { const v = n.getAttribute(a); if (v) { const x = tr(v); if (x !== v) n.setAttribute(a, x); } }
     }
   } while ((n = w.nextNode()));
 }
@@ -1119,6 +1326,7 @@ function starsHtml(n, total = MAX()) {
 
 async function load() {
   D = await api('/api/data');
+  applyLayout();
   if (D.settings.lang && D.settings.lang !== LANG_UI) {
     try { localStorage.setItem('lang', D.settings.lang); } catch (e) {}
     location.reload(); return;
@@ -1319,9 +1527,43 @@ function renderFilterChoices() {
   $('#filterChoices').innerHTML = Object.entries(FILTER_NAMES).map(([k, n]) =>
     `<label><input type="checkbox" data-fchoice="${k}" ${vis.includes(k) ? 'checked' : ''}> ${n}</label>`).join('');
 }
+// ---------- settings: side menu and search ----------
+const normTxt = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function showSetSec(key) {
+  if (!$(`.setsec[data-sec="${key}"]`)) key = 'general';
+  localStorage.setItem('setSec', key);
+  $$('#setNav button').forEach(b => b.classList.toggle('on', b.dataset.sec === key));
+  $$('.setsec').forEach(sec => { sec.hidden = sec.dataset.sec !== key; sec.querySelectorAll('.card').forEach(c => c.hidden = false); });
+  $('#setNoMatch').hidden = true;
+}
+$('#setNav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sec]'); if (!b) return;
+  $('#setSearch').value = ''; showSetSec(b.dataset.sec); $('.setbody').scrollTop = 0; window.scrollTo({ top: 0 });
+});
+$('#setSearch').addEventListener('input', () => {
+  const q = normTxt($('#setSearch').value.trim());
+  if (!q) { showSetSec(localStorage.getItem('setSec') || 'general'); return; }
+  let any = false;
+  $$('#setNav button').forEach(b => b.classList.remove('on'));
+  $$('.setsec').forEach(sec => {
+    let hit = false;
+    sec.querySelectorAll('.setcards > .card').forEach(c => {
+      // search the visible text (already translated) and the values of the inputs
+      const txt = normTxt(c.innerText + ' ' + [...c.querySelectorAll('input,select')].map(i => i.placeholder || '').join(' '));
+      const ok = normTxt(sec.querySelector('.setgroup').innerText).includes(q) || txt.includes(q);
+      c.hidden = !ok; hit = hit || ok;
+    });
+    sec.hidden = !hit; any = any || hit;
+  });
+  $('#setNoMatch').hidden = any;
+});
+$('#setSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#setSearch').value = ''; $('#setSearch').dispatchEvent(new Event('input')); } });
+showSetSec(localStorage.getItem('setSec') || 'general');
+renderRestore();
+
 // ---------- which stats cards are shown ----------
 const CARDS = {
-  'Resumen': { 'ov-reading': ['Leyendo ahora', 'ovReading'], 'ov-year': ['Este año', 'ovThisYear'], 'ov-tiles': ['Cifras principales', 'ovTiles'],
+  'Resumen': { 'ov-goal': ['Reto de lectura', 'ovGoal'], 'ov-reading': ['Leyendo ahora', 'ovReading'], 'ov-year': ['Comparativa de años', 'ovThisYear'], 'ov-tiles': ['Cifras principales', 'ovTiles'],
     'ov-recent': ['Últimos leídos', 'ovRecent'], 'ov-next': ['Próximos títulos', 'ovNext'] },
   'Estadísticas': { 'st-tiles': ['Cifras principales', 'tiles'], 'st-year': ['Obras leídas por año', 'yearChart'], 'st-records': ['Récords', 'stRecords'],
     'st-cum': ['Total acumulado', 'cumChart'], 'st-decade': ['Por década', 'decadeChart'], 'st-avg': ['Media de estrellas por año', 'avgChart'],
@@ -1332,8 +1574,15 @@ function applyCards() {
   const hidden = D.settings.hidden_cards || [];
   for (const group of Object.values(CARDS)) for (const [id, [, el]] of Object.entries(group)) {
     const node = document.getElementById(el), box = node.classList.contains('tiles') ? node : node.closest('.card');
-    box.style.display = hidden.includes(id) ? 'none' : '';
+    const off = hidden.includes(id), editing = isEditing(box);
+    box.dataset.cardid = id;
+    box.classList.toggle('cardoff', off && editing);
+    box.style.display = off && !editing ? 'none' : '';
   }
+  // "Leyendo ahora" and the year comparison share a row: one alone takes the whole width
+  const hero = $('#ovMain'), offs = ['ov-reading', 'ov-year'].filter(i => hidden.includes(i)).length, ed = isEditing(hero);
+  hero.classList.toggle('single', offs === 1 && !ed);
+  hero.style.display = offs === 2 && !ed ? 'none' : '';
 }
 function renderCardChoices() {
   const hidden = D.settings.hidden_cards || [];
@@ -1630,6 +1879,80 @@ function renderStats() {
 const coverTile = (o, attrs) => `<div class="cvtile">${o.cover
   ? `<img class="cvimg" src="${coverUrl(o.cover, 'M')}" alt="" loading="lazy" data-zoom="${esc(o.cover)}" title="Ver portada" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'cvimg ph', textContent: ${esc(JSON.stringify(o.title))}}))">`
   : `<span class="cvimg ph">${esc(o.title)}</span>`}<span class="cvt" ${attrs}>${esc(o.title)}</span>`;
+// ---------- reading goal for the year ----------
+let goalEdit = false, goalSeen = false;
+const goalYear = () => +D.today.slice(0, 4);
+const goalOf = y => +((D.settings.goals || {})[y]) || 0;
+async function saveGoal(n) {
+  try {
+    D.settings = await api('/api/settings', { goals: { [goalYear()]: Math.max(0, Math.min(9999, parseInt(n) || 0)) } });
+    goalEdit = false; toast('Guardado'); renderGoal(); renderSettings();
+  } catch (err) { toast(err.message, 6000); }
+}
+function renderGoal() {
+  const y = goalYear(), goal = goalOf(y), el = $('#ovGoal');
+  const done = D.books.filter(b => String(b.year) === String(y)).length;
+  if (goalEdit) {
+    el.innerHTML = `<form class="goalrow goaledit" id="goalForm"><span class="goalic" aria-hidden="true">🎯</span>
+      <label class="goallbl">Obras que quiero leer este año<input type="number" name="n" min="0" max="9999" step="1" value="${goal || ''}" placeholder="20"></label>
+      <span class="spacer"></span>
+      ${goal ? '<button type="button" class="link small danger" data-goaldel>Quitar el reto</button>' : ''}
+      <button type="button" class="small" data-goalcancel>Cancelar</button><button class="primary small">Guardar</button></form>`;
+    el.querySelector('input').focus(); el.querySelector('input').select();
+    return;
+  }
+  if (!goal) {
+    el.innerHTML = `<div class="goalrow"><span class="goalic" aria-hidden="true">🎯</span>
+      <span class="goalhint">¿Cuántas obras quieres leer este año? Ponte un reto y la app te dirá si vas al día.</span>
+      <span class="spacer"></span><button type="button" class="small" data-goaledit>Ponerme un reto</button></div>`;
+    goalSeen = true; return;
+  }
+  const start = new Date(y, 0, 1), days = (new Date(y + 1, 0, 1) - start) / 864e5;
+  const day = Math.min(days, Math.max(1, Math.floor((new Date(D.today) - start) / 864e5) + 1));
+  const expected = goal * day / days, diff = Math.round(done - expected);
+  const pct = Math.min(100, done / goal * 100), exp = Math.min(100, expected / goal * 100);
+  const left = Math.max(0, goal - done), monthsLeft = Math.max(1, (days - day) / 30.44);
+  const pace = done >= goal ? '<span class="goalpill ok">¡Reto cumplido!</span>'
+    : diff > 0 ? `<span class="goalpill ok">Vas ${diff} por delante del ritmo</span>`
+    : diff < 0 ? `<span class="goalpill bad">Vas ${-diff} por detrás del ritmo</span>`
+    : '<span class="goalpill ok">Vas al día</span>';
+  const need = done >= goal ? '' : `<span class="goalneed">Te faltan ${left}: unas ${(left / monthsLeft).toFixed(1)} al mes</span>`;
+  el.innerHTML = `<div class="goalrow"><span class="goalic" aria-hidden="true">🎯</span>
+    <span class="goaltitle"><span>Reto</span> <span data-notr>${y}</span></span>
+    <span class="goalnum" data-notr><b>${done}</b> / ${goal}</span>
+    <div class="goaltrack" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${done}">
+      <div class="goalfill${done >= goal ? ' full' : ''}" style="width:${pct}%"></div>
+      ${done >= goal ? '' : `<div class="goalexp" style="inset-inline-start:${exp}%" title="Donde deberías ir hoy"></div>`}</div>
+    <span class="goalmeta">${pace}${need}</span>
+    <button type="button" class="iconbtn" data-goaledit title="Cambiar el reto" aria-label="Cambiar el reto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button></div>`;
+  // a goal reached while the app is open gets the theme's celebration (once per year and goal)
+  const key = `goalDone-${y}-${goal}`;
+  if (done >= goal && !localStorage.getItem(key)) {
+    localStorage.setItem(key, '1');
+    if (goalSeen) { celebrate(); toast(`¡Reto cumplido! Ya llevas ${done} obras este año.`, 7000); }
+  }
+  goalSeen = true;
+}
+$('#ovGoal').addEventListener('click', e => {
+  if (e.target.closest('[data-goaledit]')) { goalEdit = true; renderGoal(); }
+  else if (e.target.closest('[data-goalcancel]')) { goalEdit = false; renderGoal(); }
+  else if (e.target.closest('[data-goaldel]')) saveGoal(0);
+});
+$('#ovGoal').addEventListener('submit', e => { e.preventDefault(); saveGoal(e.target.n.value); });
+$('#ovGoal').addEventListener('keydown', e => { if (e.key === 'Escape' && goalEdit) { goalEdit = false; renderGoal(); } });
+$('#goalSet').addEventListener('change', () => saveGoal($('#goalSet').value));
+
+// years picked in the "this year vs last year" card (null = the default ones)
+const CMP = { a: null, b: null };
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('select[data-cmp]'); if (!s) return;
+  CMP[s.dataset.cmp] = s.value; renderOverview();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest || !e.target.closest('[data-cmpreset]')) return;
+  CMP.a = CMP.b = null; renderOverview();
+});
 function renderOverview() {
   if (!$('#tab-overview').classList.contains('active')) return;
   const B = D.books, thisYear = +D.today.slice(0, 4);
@@ -1683,10 +2006,16 @@ function renderOverview() {
   // the same figures for a list of works: this year, last year, all of them
   const figs = list => ({ n: list.length, avg: avgOf(list), mp: list.filter(b => rating(b) === MAX()).length,
     authors: counts(list, b => b.author).size, genres: counts(list, genres).size });
-  const prevList = B.filter(b => String(b.year) === String(thisYear - 1));
-  const fNow = figs(mine), fPrev = figs(prevList), fAll = figs(B);
-  // rhythm: works per month (this year: so far; last year: over the 12 months)
-  const rNow = now / (day / days * 12), rPrev = prev / 12;
+  // the two years compared: this year and last year by default, any year with data can be picked
+  const yrs = [...new Set([...yc.keys(), String(thisYear), String(thisYear - 1)])].filter(y => /^\d{4}$/.test(y)).sort((a, b) => b - a);
+  const ya = yrs.includes(CMP.a) ? CMP.a : String(thisYear), yb = yrs.includes(CMP.b) ? CMP.b : String(thisYear - 1);
+  const isDefault = ya === String(thisYear) && yb === String(thisYear - 1);
+  const listA = B.filter(b => String(b.year) === ya), listB = B.filter(b => String(b.year) === yb);
+  const fNow = figs(mine), fAll = figs(B), fA = figs(listA), fB = figs(listB);
+  // rhythm: works per month (the current year counts only the months gone by)
+  const perMonth = (y, n) => +y === thisYear ? n / (day / days * 12) : n / 12;
+  const rA = perMonth(ya, fA.n), rB = perMonth(yb, fB.n);
+  const ysel = (cls, val) => `<select class="ycsel ${cls}" data-cmp="${cls === 'now' ? 'a' : 'b'}" aria-label="Año" data-notr>${yrs.map(y => `<option${y === val ? ' selected' : ''}>${y}</option>`).join('')}</select>`;
   const fmt = (v, dec) => dec ? v.toFixed(dec) : String(v);
   // one row of the comparison table: what, this year, last year and the change as a coloured pill
   const cmpRow = (label, a, b, { dec = 0, star = false } = {}) => {
@@ -1699,11 +2028,11 @@ function renderOverview() {
   const grp = (t, rows) => `<span class="ycgt">${t}</span>${rows.join('')}`;
   $('#ovThisYear').innerHTML = `
     <div class="yctab">
-      <span></span><span class="ych now" data-notr>${thisYear}</span><span class="ych prev" data-notr>${thisYear - 1}</span><span class="ych">Cambio</span>
-      ${grp('Cantidad', [cmpRow('Obras leídas', fNow.n, fPrev.n), cmpRow('Ritmo al mes', rNow, rPrev, { dec: 1 })])}
-      ${grp('Calidad', [cmpRow('Media de estrellas', fNow.avg, fPrev.avg, { dec: 2, star: true }), cmpRow('Obras maestras', fNow.mp, fPrev.mp)])}
-      ${grp('Variedad', [cmpRow('Autores distintos', fNow.authors, fPrev.authors), cmpRow('Géneros distintos', fNow.genres, fPrev.genres)])}
-    </div>` + (now ? '' : '<p class="hint" style="margin:8px 0 0">Todavía no has terminado ninguna obra este año.</p>');
+      <span>${isDefault ? '' : '<button type="button" class="link ycreset" data-cmpreset>↺ Este año</button>'}</span><span class="ych now">${ysel('now', ya)}</span><span class="ych prev">${ysel('prev', yb)}</span><span class="ych">Cambio</span>
+      ${grp('Cantidad', [cmpRow('Obras leídas', fA.n, fB.n), cmpRow('Ritmo al mes', rA, rB, { dec: 1 })])}
+      ${grp('Calidad', [cmpRow('Media de estrellas', fA.avg, fB.avg, { dec: 2, star: true }), cmpRow('Obras maestras', fA.mp, fB.mp)])}
+      ${grp('Variedad', [cmpRow('Autores distintos', fA.authors, fB.authors), cmpRow('Géneros distintos', fA.genres, fB.genres)])}
+    </div>` + (now || ya !== String(thisYear) ? '' : '<p class="hint" style="margin:8px 0 0">Todavía no has terminado ninguna obra este año.</p>');
 
   // this year and in total, side by side
   const perYear = span.length ? B.filter(b => b.year ? String(b.year) : '').length / span.length : 0;
@@ -1726,6 +2055,7 @@ function renderOverview() {
   const toRead = D.to_read.filter(t => !t.shelf), own = toRead.filter(t => t.owned).length;
   $('#ovNextHint').textContent = toRead.length ? `${toRead.length} títulos por leer · ${own} ya los tienes` : '';
   $('#ovNext').innerHTML = toRead.length ? toRead.slice(0, 16).map(t => coverTile(t, `data-tredit="${t.id}"`) + `<span class="cvs a">${esc(t.author)}</span></div>`).join('') : '<div class="empty">Lista vacía</div>';
+  renderGoal();
 }
 
 function lineChart(el, pts, { color = 'var(--s1)', height = 240 } = {}) {
@@ -2361,7 +2691,7 @@ function renderFolders() {
   const have = new Set(list.map(f => f.path.toLowerCase()));
   const sug = (D.cloud_suggestions || []).filter(s => !have.has(s.path.toLowerCase()));
   $('#bfSuggest').innerHTML = !sug.length ? '' : `<p class="hint" style="margin:12px 0 6px">Encontradas en este ordenador:</p>` +
-    sug.map(s => `<div class="toolbar" style="margin:0 0 6px"><b>${esc(s.name)}</b> <code>${esc(s.path)}</code><button class="link" data-bfsug="${esc(s.path)}">+ Usar esta</button></div>`).join('');
+    sug.map(s => `<div class="bfsug"><b>${esc(s.name)}</b><code>${esc(s.path)}</code><button class="small" data-bfsug="${esc(s.path)}">+ Usar esta</button></div>`).join('');
 }
 async function saveFolders(paths) {
   try {
@@ -2389,12 +2719,75 @@ $('#bfAdd').onclick = async () => {
   await saveFolders(curFolders().concat(p)); $('#bfPath').value = '';
 };
 async function doBackup() {
-  try { const r = await api('/api/backup', {}); D.last_backup = r.last_backup; D.backup_folders = r.backup_folders; renderSettings(); toast(r.message, 7000); } catch (err) { toast(err.message, 6000); }
+  try { const r = await api('/api/backup', {}); D.last_backup = r.last_backup; D.backup_folders = r.backup_folders; renderSettings(); renderRestore(); toast(r.message, 7000); } catch (err) { toast(err.message, 6000); }
 }
 $('#backupBtn').onclick = doBackup; $('#backupNow').onclick = doBackup;
 
+// ---------- restore a backup ----------
+let rsAll = [], rsMore = false, rsFileData = null;
+const rsDate = d => { const t = new Date(d.replace(' ', 'T')); return isNaN(t) ? d : t.toLocaleString(LANG_UI || 'es', { dateStyle: 'medium', timeStyle: 'short' }); };
+async function renderRestore() {
+  try { rsAll = (await api('/api/backups')).backups || []; } catch (e) { rsAll = []; }
+  const list = rsMore ? rsAll : rsAll.slice(0, 6);
+  $('#rsList').innerHTML = !rsAll.length ? '<div class="empty">Todavía no hay copias. Pulsa “Hacer backup ahora”.</div>' :
+    list.map((b, i) => `<div class="rsrow" data-rs="${esc(b.name)}">
+      <span class="rsdate" data-notr>${esc(rsDate(b.date))}</span>${i === 0 ? '<span class="rsnew">Más reciente</span>' : ''}
+      <span class="rssize" data-notr>${Math.max(1, Math.round(b.size / 1024))} KB</span>
+      <button type="button" class="small" data-rsprev>Restaurar…</button></div>`).join('') +
+    (rsAll.length > 6 && !rsMore ? `<button type="button" class="link rsmore" data-rsmore>Ver todas las copias (${rsAll.length})</button>` : '');
+}
+// the preview panel under a row (or under the file button): what is in the copy against what there is now
+function rsPanel(pv, src) {
+  const n = v => `<b data-notr>${v}</b>`;
+  const lost = pv.lost ? `<p class="rswarn">Se quitarán ${pv.lost} obras que no están en esta copia:</p>
+      <ul class="rslost" data-notr>${pv.lost_titles.map(t => `<li>${esc(t)}</li>`).join('')}${pv.lost > pv.lost_titles.length ? '<li>…</li>' : ''}</ul>` : '';
+  return `<div class="rspanel" data-rssrc="${esc(src)}">
+    <div class="rstab"><span></span><span class="rsh">Esta copia</span><span class="rsh">Ahora</span>
+      <span>Obras</span>${n(pv.books)}${n(pv.current_books)}
+      <span>Estanterías</span>${n(pv.to_read)}${n(pv.current_to_read)}</div>
+    ${lost}${pv.gained ? `<p class="hint" style="margin:6px 0 0">Recuperarás ${pv.gained} obras que ahora no tienes.</p>` : ''}
+    ${pv.full ? '' : '<p class="rswarn">Esta copia es de una versión anterior: no guarda las portadas, que se tendrán que volver a buscar.</p>'}
+    <div class="actions" style="justify-content:flex-start"><button type="button" data-rscancel>Cancelar</button>
+      <button type="button" class="primary dangerfill" data-rsgo>Restaurar esta copia</button></div></div>`;
+}
+function rsClosePanels() { $$('.rspanel').forEach(x => x.parentNode.removeChild(x)); }
+async function rsPreview(body, anchor, src) {
+  rsClosePanels();
+  try {
+    const pv = await api('/api/backups/preview', body);
+    anchor.insertAdjacentHTML('afterend', rsPanel(pv, src));
+  } catch (err) { toast(err.message, 6000); }
+}
+$('#rsList').addEventListener('click', e => {
+  if (e.target.closest('[data-rsmore]')) { rsMore = true; renderRestore(); return; }
+  const row = e.target.closest('[data-rsprev]') && e.target.closest('.rsrow');
+  if (row) rsPreview({ name: row.dataset.rs }, row, row.dataset.rs);
+});
+$('#rsFile').onclick = () => $('#rsFileInput').click();
+$('#rsFileInput').onchange = async () => {
+  const file = $('#rsFileInput').files[0]; $('#rsFileInput').value = '';
+  if (!file) return;
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  rsFileData = btoa(bin);
+  rsPreview({ data: rsFileData }, $('#rsFile').closest('.actions'), '#file');
+};
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-rscancel]')) { rsClosePanels(); return; }
+  const go = e.target.closest('[data-rsgo]'); if (!go) return;
+  const src = go.closest('.rspanel').dataset.rssrc;
+  go.disabled = true; go.textContent = 'Restaurando…';
+  try {
+    const r = await api('/api/backups/restore', src === '#file' ? { data: rsFileData } : { name: src });
+    rsFileData = null;
+    await load(); rsMore = false; renderRestore();
+    toast(`Copia restaurada: ${r.books} obras. El estado anterior está guardado como la copia más reciente.`, 8000);
+  } catch (err) { go.disabled = false; go.textContent = 'Restaurar esta copia'; toast(err.message, 6000); }
+});
+
 // ---------- settings ----------
 function renderSettings() {
+  if (document.activeElement !== $('#goalSet')) $('#goalSet').value = goalOf(goalYear()) || '';
   $('#lastBackup').textContent = D.last_backup || 'Todavía ninguno';
   renderFolders();
   if (document.activeElement !== $('#backupDays')) $('#backupDays').value = D.settings.backup_days;
@@ -2412,11 +2805,13 @@ function renderSettings() {
   $('#appVersion').textContent = D.version || '';
   renderScale();
 }
-$('#saveBackupDays').onclick = async () => { D.settings = await api('/api/settings', { backup_days: $('#backupDays').value }); toast('Guardado'); };
-$('#saveLegend').onclick = async () => {
+$('#backupDays').addEventListener('change', async () => { try { D.settings = await api('/api/settings', { backup_days: $('#backupDays').value }); toast('Guardado'); } catch (err) { toast(err.message, 6000); } });
+// the star legend saves itself when a text box is left
+$('#legendEdit').addEventListener('change', async e => {
+  if (!e.target.matches('[data-leg]')) return;
   const legend = {}; $$('[data-leg]').forEach(i => legend[i.dataset.leg] = i.value);
-  D.settings = await api('/api/settings', { legend }); render(); toast('Leyenda guardada');
-};
+  try { D.settings = await api('/api/settings', { legend }); render(); toast('Guardado'); } catch (err) { toast(err.message, 6000); }
+});
 function rnValues(field) { return field === 'genre' ? counts(D.books, genres) : counts(D.books, b => b[field]); }
 function fillRename() {
   const field = $('#rnField').value, m = rnValues(field), cur = $('#rnFrom').value;
@@ -2443,6 +2838,141 @@ $('#rnGo').onclick = async () => {
   await saveFile('books', rows);
   $('#rnTo').value = ''; $('#rnInfo').textContent = `Cambiados ${n} libros.`;
 };
+
+// ---------- "Personalizar esta página": hide, show, reorder and resize the cards of Resumen and Estadísticas ----------
+const LAYOUT = {
+  overview: { box: () => $('#tab-overview'), end: () => $('#ovMore'),
+    blocks: { 'ov-goal': 'ovGoal', 'ov-hero': 'ovMain', 'ov-tiles': 'ovTiles', 'ov-recent': 'ovRecentCard', 'ov-next': 'ovNextCard' } },
+  stats: { box: () => $('#statsGrid'), end: () => null, blocks: {} },
+};
+for (const [id, [, el]] of Object.entries(CARDS['Estadísticas'])) if (id !== 'st-tiles') LAYOUT.stats.blocks[id] = el;
+const DEFAULT_WIDE = ['st-year'];
+let customizing = null;   // 'overview' | 'stats' | null
+const tabOf = el => el.closest('#tab-overview') ? 'overview' : el.closest('#tab-stats') ? 'stats' : null;
+function isEditing(el) { return !!customizing && tabOf(el) === customizing; }
+function blockEl(tab, id) { const n = document.getElementById(LAYOUT[tab].blocks[id]); return tab === 'stats' ? n.closest('.card') : n; }
+const wideList = () => D.settings.card_wide || DEFAULT_WIDE;
+function applyLayout() {
+  for (const tab of Object.keys(LAYOUT)) {
+    const L = LAYOUT[tab], ids = Object.keys(L.blocks), saved = ((D.settings.card_order || {})[tab] || []).filter(id => ids.includes(id));
+    const order = saved.concat(ids.filter(id => !saved.includes(id)));
+    const box = L.box(), end = L.end();
+    for (const id of order) { const el = blockEl(tab, id); el.dataset.block = id; box.insertBefore(el, end); }
+  }
+  const wide = wideList();
+  for (const id of Object.keys(LAYOUT.stats.blocks)) {
+    const c = blockEl('stats', id); c.classList.toggle('s8', wide.includes(id)); c.classList.toggle('s4', !wide.includes(id));
+  }
+}
+const currentOrder = tab => [...LAYOUT[tab].box().children].map(e => e.dataset.block).filter(Boolean);
+// the little toolbar on each card while customising
+function ctlHtml(cardId, blockId) {
+  const hidden = D.settings.hidden_cards || [], b = (cc, id, label, text) =>
+    `<button type="button" data-cc="${cc}" data-id="${id}" title="${label}" aria-label="${label}">${text}</button>`;
+  let h = '';
+  if (blockId) {
+    h += '<span class="cc-grip" aria-hidden="true">⠿</span>' + b('up', blockId, 'Mover antes', '↑') + b('down', blockId, 'Mover después', '↓');
+    if (customizing === 'stats') h += wideList().includes(blockId) ? b('narrow', blockId, 'Hacerla estrecha', '⇥⇤') : b('wide', blockId, 'Hacerla ancha', '⇤⇥');
+  }
+  if (cardId) h += hidden.includes(cardId) ? b('show', cardId, 'Mostrar', '👁 Mostrar') : b('hide', cardId, 'Ocultar', '✕ Ocultar');
+  return `<div class="cardctl">${h}</div>`;
+}
+function renderCustomize() {
+  $$('.cardctl').forEach(x => x.parentNode.removeChild(x));
+  $$('[data-block]').forEach(x => { x.removeAttribute('draggable'); });
+  document.body.classList.toggle('customizing', !!customizing);
+  $('#custBar').hidden = !customizing;
+  $('#tab-overview').classList.toggle('editing', customizing === 'overview');
+  $('#tab-stats').classList.toggle('editing', customizing === 'stats');
+  if (!customizing) return;
+  const add = (el, cardId, blockId) => el.insertAdjacentHTML('beforeend', ctlHtml(cardId, blockId));
+  if (customizing === 'overview') {
+    for (const id of Object.keys(LAYOUT.overview.blocks)) {
+      const el = blockEl('overview', id); el.setAttribute('draggable', 'true');
+      if (id === 'ov-hero') { const [a, c] = el.querySelectorAll(':scope > .card'); add(a, 'ov-reading', 'ov-hero'); add(c, 'ov-year', null); }
+      else add(el, id, id);
+    }
+  } else {
+    add($('#tiles'), 'st-tiles', null);
+    for (const id of Object.keys(LAYOUT.stats.blocks)) { const el = blockEl('stats', id); el.setAttribute('draggable', 'true'); add(el, id, id); }
+  }
+}
+async function saveLayout(patch, redrawStats) {
+  try {
+    D.settings = await api('/api/settings', patch);
+    applyLayout(); applyCards(); renderCardChoices(); renderCustomize();
+    if (redrawStats) renderStats();
+  } catch (err) { toast(err.message, 6000); }
+}
+function startCustomize(tab) {
+  customizing = tab;
+  applyCards(); renderCustomize();
+  if (tab === 'stats') renderStats();
+}
+function endCustomize() {
+  if (!customizing) return;
+  customizing = null; applyCards(); renderCustomize(); toast('Guardado');
+}
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-customize]'); if (st) { startCustomize(st.dataset.customize); return; }
+  const c = e.target.closest('.cardctl [data-cc]'); if (!c || !customizing) return;
+  const id = c.dataset.id, cc = c.dataset.cc, tab = customizing, hidden = D.settings.hidden_cards || [];
+  if (cc === 'hide') saveLayout({ hidden_cards: hidden.concat(id) });
+  else if (cc === 'show') saveLayout({ hidden_cards: hidden.filter(x => x !== id) });
+  else if (cc === 'wide') saveLayout({ card_wide: wideList().concat(id) }, true);
+  else if (cc === 'narrow') saveLayout({ card_wide: wideList().filter(x => x !== id) }, true);
+  else {
+    const o = currentOrder(tab), i = o.indexOf(id), j = i + (cc === 'up' ? -1 : 1);
+    if (j < 0 || j >= o.length) return;
+    [o[i], o[j]] = [o[j], o[i]];
+    saveLayout({ card_order: Object.assign({}, D.settings.card_order, { [tab]: o }) }).then(() => {
+      const again = blockEl(tab, id).querySelector(`[data-cc="${cc}"][data-id="${id}"]`); if (again) again.focus();
+    });
+  }
+});
+$('#custDone').onclick = endCustomize;
+$('#custReset').onclick = () => {
+  const tab = customizing; if (!tab) return;
+  const mine = Object.keys(tab === 'overview' ? CARDS['Resumen'] : CARDS['Estadísticas']);
+  const patch = { card_order: Object.assign({}, D.settings.card_order, { [tab]: [] }),
+    hidden_cards: (D.settings.hidden_cards || []).filter(x => !mine.includes(x)) };
+  if (tab === 'stats') patch.card_wide = DEFAULT_WIDE;
+  saveLayout(patch, tab === 'stats');
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && customizing && !document.querySelector('dialog[open]')) endCustomize(); });
+$('#tabs').addEventListener('click', e => { if (e.target.closest('button[data-tab]') && customizing) endCustomize(); });
+// drag and drop: the card follows the pointer and the order is saved when it is dropped
+let dragEl = null;
+document.addEventListener('dragstart', e => {
+  const b = customizing && e.target.closest && e.target.closest('[data-block][draggable]');
+  if (!b) return;
+  if (e.target.closest('input, textarea, select')) { e.preventDefault(); return; }
+  dragEl = b; b.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', b.dataset.block);
+});
+document.addEventListener('dragover', e => {
+  if (!dragEl) return;
+  e.preventDefault();
+  const t = e.target.closest && e.target.closest('[data-block]');
+  if (!t || t === dragEl || t.parentNode !== dragEl.parentNode) return;
+  const r = t.getBoundingClientRect(), box = t.parentNode;
+  // side by side (a grid row) → compare across; one under another → compare down
+  const after = r.width < box.clientWidth * 0.9 ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+  const ref = after ? t.nextSibling : t;
+  if (ref !== dragEl && ref !== dragEl.nextSibling) box.insertBefore(dragEl, ref);
+});
+document.addEventListener('drop', e => { if (dragEl) e.preventDefault(); });
+document.addEventListener('dragend', () => {
+  if (!dragEl) return;
+  const tab = tabOf(dragEl); dragEl.classList.remove('dragging'); dragEl = null;
+  saveLayout({ card_order: Object.assign({}, D.settings.card_order, { [tab]: currentOrder(tab) }) }, tab === 'stats');
+});
+// the page redraws parts of these tabs (tiles, charts): put the card toolbars back afterwards
+{
+  const _ro = renderOverview, _rs = renderStats;
+  renderOverview = function () { const r = _ro.apply(this, arguments); if (customizing === 'overview') renderCustomize(); return r; };
+  renderStats = function () { const r = _rs.apply(this, arguments); if (customizing === 'stats') renderCustomize(); return r; };
+}
 
 // ---------- tabs, theme, keep-alive ----------
 $('#tabs').addEventListener('click', e => {

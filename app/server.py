@@ -584,6 +584,8 @@ def parse_social(rows):
 def parse_sheets(sheets):
     books, to_read, skipped_sheets = [], [], []
     for title, rows in sheets:
+        if str(title).startswith("_"):  # hidden sheets of a backup (raw data), see add_raw_sheets
+            continue
         rows = [r for r in rows if any(cell_text(v) for v in r)]
         if not rows:
             continue
@@ -927,11 +929,95 @@ def prune(folder, prefix, keep):
             pass
 
 
+# A backup is a normal Excel file (sheets Libros, Top, Por leer, Leyenda) plus two hidden sheets with every column of the
+# CSV files exactly as they are (ids, covers, shelves…), so restoring it gives back the library as it was.
+BACKUP_NAME = re.compile(r"libros-backup-\d{4}-\d{2}-\d{2}_\d{6}\.xlsx")
+RAW_SHEETS = {"books": "_books", "to_read": "_to_read"}
+
+
+def add_raw_sheets(wb):
+    for key, sheet in RAW_SHEETS.items():
+        ws = wb.create_sheet(sheet)
+        cols = FILES[key][1]
+        ws.append(cols)
+        for i, r in enumerate(read_csv(key), start=2):
+            for j, c in enumerate(cols, start=1):
+                v = r.get(c) or ""
+                cell = ws.cell(row=i, column=j, value=v)
+                if isinstance(v, str) and v[:1] in ("=", "+", "-", "@"):
+                    cell.data_type = "s"   # text, never a formula
+        ws.sheet_state = "hidden"
+
+
+def backup_list():
+    out = []
+    if os.path.isdir(XLSX_BACKUP_DIR):
+        for f in sorted(os.listdir(XLSX_BACKUP_DIR), reverse=True):
+            if BACKUP_NAME.fullmatch(f):
+                m = re.match(r"libros-backup-(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})", f)
+                out.append({"name": f, "date": f"{m.group(1)} {m.group(2)}:{m.group(3)}",
+                            "size": os.path.getsize(os.path.join(XLSX_BACKUP_DIR, f))})
+    return out
+
+
+def read_backup(name=None, data=None):
+    """(books, to_read, full) from a backup in backups/ (by file name) or from an uploaded .xlsx.
+    full = it has the hidden raw sheets (everything comes back); otherwise the visible sheets are read like an import."""
+    if name is not None:
+        if not isinstance(name, str) or not BACKUP_NAME.fullmatch(name):
+            raise ValueError("Copia desconocida")
+        path = os.path.join(XLSX_BACKUP_DIR, name)
+        if not os.path.isfile(path):
+            raise ValueError("Esa copia ya no existe")
+        with open(path, "rb") as f:
+            data = f.read()
+    from openpyxl import load_workbook
+    try:
+        wb = load_workbook(io.BytesIO(data or b""), data_only=True, read_only=True)
+    except Exception:
+        raise ValueError("No es un archivo de Excel válido")
+    if all(sh in wb.sheetnames for sh in RAW_SHEETS.values()):
+        res = {}
+        for key, sheet in RAW_SHEETS.items():
+            rows = [[cell_text(v) for v in r] for r in wb[sheet].iter_rows(values_only=True)]
+            head = rows[0] if rows else []
+            cols = FILES[key][1]
+            res[key] = [{c: (r[head.index(c)] if c in head and head.index(c) < len(r) else "") for c in cols}
+                        for r in rows[1:] if any(r)]
+        return res["books"], res["to_read"], True
+    # older backups and other exports: the "Top" sheet repeats books, so it is left out and duplicates dropped
+    parse_sheets.source = ""
+    sheets = [(ws.title, [list(r) for r in ws.iter_rows(values_only=True)]) for ws in wb.worksheets if ws.title != "Top"]
+    books, to_read, _ = parse_sheets(sheets)
+    seen, uniq = set(), []
+    for b in books:
+        k = norm_key(b.get("title", ""), b.get("author", ""))
+        if k not in seen:
+            seen.add(k)
+            uniq.append(dict(b, id=""))
+    today = datetime.now().strftime("%Y-%m-%d")
+    return uniq, [dict(t, id="", added=t.get("added") or today) for t in to_read], False
+
+
+def backup_preview(books, to_read, full):
+    cur_b, cur_t = read_csv("books"), read_csv("to_read")
+    keys = {norm_key(b.get("title", ""), b.get("author", "")) for b in books}
+    have = {norm_key(b["title"], b["author"]) for b in cur_b}
+    lost = [b["title"] for b in cur_b if norm_key(b["title"], b["author"]) not in keys]
+    return {"books": len(books), "to_read": len(to_read), "full": full, "current_books": len(cur_b),
+            "current_to_read": len(cur_t), "lost": len(lost), "lost_titles": lost[:6], "gained": len(keys - have)}
+
+
 def make_backup():
     """Excel backup in backups/ + a copy in every backup folder. Returns (path, copied_to, failed)."""
     os.makedirs(XLSX_BACKUP_DIR, exist_ok=True)
     path = os.path.join(XLSX_BACKUP_DIR, f"libros-backup-{datetime.now():%Y-%m-%d_%H%M%S}.xlsx")
-    make_workbook().save(path)
+    if os.path.exists(path):  # two backups in the same second (e.g. the safety copy right before a restore)
+        time.sleep(1.05)
+        path = os.path.join(XLSX_BACKUP_DIR, f"libros-backup-{datetime.now():%Y-%m-%d_%H%M%S}.xlsx")
+    wb = make_workbook()
+    add_raw_sheets(wb)
+    wb.save(path)
     prune(XLSX_BACKUP_DIR, "libros-backup-", XLSX_BACKUP_KEEP)
     copied, failed = [], []
     for folder in backup_folders():
@@ -1622,6 +1708,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/icon.ico":
             with open(os.path.join(APP_DIR, "icon.ico"), "rb") as f:
                 return self.send(200, f.read(), "image/x-icon")
+        if self.path == "/api/backups":
+            return self.send(200, {"backups": backup_list()})
         if self.path == "/api/ping":
             global last_ping
             last_ping = time.time()
@@ -1726,6 +1814,24 @@ class Handler(BaseHTTPRequestHandler):
             if not body.get("quiet"):
                 show_in_explorer(path)
             return self.send(200, {"message": f"Guardado en exports\\{os.path.basename(path)}", "path": path})
+        if self.path in ("/api/backups/preview", "/api/backups/restore"):
+            try:
+                if body.get("name") is not None:
+                    books, to_read, full = read_backup(name=body.get("name"))
+                else:
+                    books, to_read, full = read_backup(data=base64.b64decode(body.get("data") or ""))
+            except ValueError as e:
+                return self.send(400, {"error": str(e)})
+            if not books and not to_read:
+                return self.send(400, {"error": "La copia está vacía: no tiene ninguna obra"})
+            if self.path.endswith("/preview"):
+                return self.send(200, backup_preview(books, to_read, full))
+            with save_lock:
+                safety, _, _ = make_backup()   # the current state is kept, so a restore can be undone
+                write_csv("books", clean("books", books))
+                write_csv("to_read", clean("to_read", to_read))
+            return self.send(200, {"ok": True, "safety": os.path.basename(safety), "books": len(books),
+                                   "last_backup": last_backup()})
         if self.path == "/api/backup":
             path, copied, failed = make_backup()
             if not body.get("quiet"):
@@ -1842,6 +1948,28 @@ class Handler(BaseHTTPRequestHandler):
                     s["max_stars"] = new
                     save_settings(s)
                     write_csv("books", clean("books", books))  # also caps ratings above the new maximum
+            if isinstance(body.get("goals"), dict):
+                # reading goal per year: {"2027": 20}; 0 or empty removes it
+                goals = dict(s.get("goals") or {})
+                for y, n in list(body["goals"].items())[:50]:
+                    if not re.fullmatch(r"(19|20)\d\d", str(y)):
+                        continue
+                    n = to_int(n, 0, 9999)
+                    if n:
+                        goals[str(y)] = n
+                    else:
+                        goals.pop(str(y), None)
+                s["goals"] = goals
+            if isinstance(body.get("card_order"), dict):
+                # order of the cards of Resumen / Estadísticas, chosen with "Personalizar"
+                order = {}
+                for tab in ("overview", "stats"):
+                    ids = body["card_order"].get(tab)
+                    if isinstance(ids, list):
+                        order[tab] = [c for c in ids if isinstance(c, str) and re.fullmatch(r"[a-z0-9-]{1,40}", c)][:40]
+                s["card_order"] = order
+            if isinstance(body.get("card_wide"), list):
+                s["card_wide"] = [c for c in body["card_wide"] if isinstance(c, str) and re.fullmatch(r"[a-z0-9-]{1,40}", c)][:40]
             if isinstance(body.get("hidden_cards"), list):
                 s["hidden_cards"] = [c for c in body["hidden_cards"] if isinstance(c, str) and re.fullmatch(r"[a-z0-9-]{1,40}", c)][:60]
             if isinstance(body.get("filters"), list):
