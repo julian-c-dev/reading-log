@@ -25,7 +25,7 @@ import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 PORT = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--port=")), 8767)  # --port= only for testing
 IS_WIN, IS_MAC = sys.platform == "win32", sys.platform == "darwin"
 FROZEN = getattr(sys, "frozen", False)  # True inside the PyInstaller build (.exe / .app)
@@ -83,7 +83,9 @@ FILES = {
     # owned = "" (no lo tengo) | "fisico" | "digital" | "ambos" | "si" (lo tengo, formato sin especificar)
     # shelf = "" (Por leer) | "reading" (Leyendo) | "paused" (En pausa) | "dnf" (Abandonado)
     # page / pages = página por la que vas / páginas del libro (progreso de lectura; opcional)
-    "to_read": ("data/to_read.csv", ["id", "title", "author", "owned", "notes", "added", "shelf", "page", "pages"]),
+    # language … cover: same meaning as in books (kept so a book keeps its data when it moves between shelves and the library)
+    "to_read": ("data/to_read.csv", ["id", "title", "author", "owned", "notes", "added", "shelf", "page", "pages",
+                                     "language", "type", "form", "genre", "isbn", "pub_year", "cover"]),
 }
 SHELVES = ("", "reading", "paused", "dnf")
 SHELF_LABEL = {"": "Por leer", "reading": "Leyendo", "paused": "En pausa", "dnf": "Abandonado"}
@@ -193,6 +195,8 @@ DEFAULT_SETTINGS = {
     "backup_days": 7,  # cada cuántos días se guarda un backup en Excel (0 = nunca automático)
     # filtros visibles en la barra de la Biblioteca / Estadísticas (orden fijo en la página)
     "filters": ["q", "year", "author", "stars", "form", "genre", "lang", "type"],
+    # Formatos (campo "type" de cada libro): id fijo + nombre. Nombre "" = el de serie, traducido por la página.
+    "formats": [{"id": "BOOK", "name": ""}, {"id": "COMIC", "name": ""}],
     "legend": {
         "7": "Obra maestra / Me ha marcado",
         "6": "Me ha gustado mucho / lo volvería a leer",
@@ -280,12 +284,50 @@ def clean_isbn(v):
     return v if len(v) in (10, 13) else ""
 
 
+FORMAT_DEFAULT_NAMES = {"BOOK": ("Libro", "Book"), "COMIC": ("Cómic", "Comic")}
+
+
+def format_name(f, en=False):
+    if f.get("name"):
+        return f["name"]
+    d = FORMAT_DEFAULT_NAMES.get(f["id"])
+    return d[1 if en else 0] if d else f["id"].title()
+
+
+def format_id_for(value, formats):
+    """'Cómic', 'comic', 'COMIC' or a custom name -> the format id. Unknown values -> None."""
+    p = _plain(value)
+    if not p:
+        return "BOOK"
+    for f in formats:
+        names = {_plain(f["id"]), _plain(format_name(f)), _plain(format_name(f, True))}
+        names |= {_plain(n) for n in FORMAT_DEFAULT_NAMES.get(f["id"], ())}
+        if p in names:
+            return f["id"]
+    return None
+
+
+def new_format_id(name, formats):
+    base = re.sub(r"[^A-Z0-9]+", "_", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().upper()).strip("_")[:24] or "F"
+    used, i, fid = {f["id"] for f in formats}, 2, base
+    while fid in used:
+        fid, i = f"{base}_{i}", i + 1
+    return fid
+
+
+NOTES_MAX = 1000  # characters per note (same limit as the form in index.html)
+GENRE_MAX_TAGS, GENRE_MAX_LEN = 5, 100  # genre tags per book and characters per tag (same as the form)
+
+
 def clean(key, rows):
     cols = FILES[key][1]
     out = []
     used = set()
     next_id = max([to_int(r.get("id")) or 0 for r in rows] + [0]) + 1
-    top = load_settings()["max_stars"]
+    settings = load_settings()
+    top = settings["max_stars"]
+    formats = settings["formats"]
+    added_format = False
     for r in rows:
         if key == "to_read" and "owned" not in r:
             r = dict(r, owned=r.get("flag", ""))  # older files / imports used "flag" (YES)
@@ -300,7 +342,12 @@ def clean(key, rows):
         r["id"] = rid
         if key == "books":
             r["language"] = r["language"].upper()
-            r["type"] = (r["type"] or "BOOK").upper()
+            fid = format_id_for(r["type"], formats)
+            if fid is None:  # a format we don't know yet (from an import): add it to the list
+                fid = new_format_id(r["type"], formats)
+                formats.append({"id": fid, "name": r["type"].strip()[:40]})
+                added_format = True
+            r["type"] = fid
             # Género / Forma: primera letra en mayúscula ("aventuras" -> "Aventuras"; "ISS", "Social Media" se quedan igual)
             tags, seen = [], set()
             for t in r["genre"].split(","):
@@ -323,9 +370,21 @@ def clean(key, rows):
         else:
             r["owned"] = parse_owned(r["owned"])
             r.update({k: v for k, v in fix_shelf(r).items() if k in ("shelf", "notes", "page", "pages")})
+            r["language"] = r["language"].upper()
+            r["type"] = format_id_for(r["type"], formats) or "BOOK" if r["type"] else ""
+            r["isbn"] = clean_isbn(r["isbn"])
+            r["pub_year"] = to_int(r["pub_year"], -3000, 2200)
+            c = cell_text(r["cover"])
+            r["cover"] = c if re.fullmatch(r"u[0-9a-f]{12,40}", c) else (to_int(c, 1) or "")
+        r["notes"] = r["notes"][:NOTES_MAX].rstrip()
+        if "genre" in r:  # at most GENRE_MAX_TAGS tags of GENRE_MAX_LEN characters (same limits as the form)
+            r["genre"] = ", ".join([t.strip()[:GENRE_MAX_LEN].strip() for t in str(r["genre"] or "").split(",") if t.strip()][:GENRE_MAX_TAGS])
         out.append(r)
     if key == "books":
         out.sort(key=lambda r: (r["year"] == "", r["year"] or 0, r["author"].lower(), r["title"].lower()))
+    if added_format:
+        settings["formats"] = formats
+        save_settings(settings)
     return out
 
 
@@ -377,8 +436,8 @@ HEADER_ALIASES = {
     "author": ["autor", "author", "autora", "escritor"],
     "language": ["idioma", "language", "lengua", "lang"],
     "rating": ["puntuacion", "estrellas", "rating", "stars", "nota", "valoracion"],
-    "type": ["tipo", "type"],
-    "form": ["forma", "formato", "form", "categoria"],
+    "type": ["tipo", "type", "formato", "format"],
+    "form": ["tipodeobra", "forma", "form", "worktype", "categoria"],
     "genre": ["genero", "genre", "generos", "tema"],
     "year": ["ano", "year", "anoleido", "leido", "anodelectura"],
     "date_read": ["fechaleido", "fechadelectura", "fecha", "dateread", "datefinished", "finished"],
@@ -386,7 +445,7 @@ HEADER_ALIASES = {
     "pub_year": ["anopublicacion", "anodepublicacion", "publicado", "yearpublished", "publicationyear", "published",
                  "originalpublicationyear"],
     "notes": ["notas", "notes", "comentarios", "comentario"],
-    "flag": ["lotengo", "tengo", "loten", "owned", "marcado", "flag", "formato"],
+    "flag": ["lotengo", "tengo", "loten", "owned", "marcado", "flag"],
     "shelf": ["estanteria", "shelf", "estado", "status", "exclusiveshelf", "readstatus"],
     "page": ["pagina", "page", "paginaactual", "currentpage", "voyporlapagina"],
     "pages": ["paginas", "pages", "numerodepaginas", "numberofpages", "totalpaginas", "totalpages"],
@@ -525,6 +584,8 @@ def parse_social(rows):
 def parse_sheets(sheets):
     books, to_read, skipped_sheets = [], [], []
     for title, rows in sheets:
+        if str(title).startswith("_"):  # hidden sheets of a backup (raw data), see add_raw_sheets
+            continue
         rows = [r for r in rows if any(cell_text(v) for v in r)]
         if not rows:
             continue
@@ -610,14 +671,14 @@ def dedupe_preview(books, to_read, skipped=(), source=""):
 
 # ---------- Excel export / backups ----------
 EXPORT_COLS = [("author", "Autor", 28), ("title", "Título", 44), ("language", "Idioma", 8), ("stars", "Estrellas", 11),
-               ("rating", "Puntuación", 11), ("type", "Tipo", 9), ("form", "Forma", 16), ("genre", "Género", 30),
+               ("rating", "Puntuación", 11), ("type", "Formato", 14), ("form", "Tipo de obra", 16), ("genre", "Género", 30),
                ("year", "Año", 8), ("notes", "Notas", 40), ("date_read", "Fecha leído", 12), ("isbn", "ISBN", 16),
                ("pub_year", "Año publicación", 10)]
 
 
 TO_READ_HEADERS = ["Título", "Autor", "Lo tengo", "Notas", "Añadido", "Estantería", "Página", "Páginas"]
-EXPORT_EN = {"author": "Author", "title": "Title", "language": "Language", "stars": "Stars", "rating": "Rating", "type": "Type",
-             "form": "Form", "genre": "Genre", "year": "Year", "notes": "Notes", "date_read": "Date read", "isbn": "ISBN",
+EXPORT_EN = {"author": "Author", "title": "Title", "language": "Language", "stars": "Stars", "rating": "Rating", "type": "Format",
+             "form": "Work type", "genre": "Genre", "year": "Year", "notes": "Notes", "date_read": "Date read", "isbn": "ISBN",
              "pub_year": "Year published"}
 TO_READ_HEADERS_EN = ["Title", "Author", "Owned", "Notes", "Added", "Shelf", "Page", "Pages"]
 OWNED_LABEL_EN = {"fisico": "Physical", "digital": "Digital", "ambos": "Physical and digital", "si": "Yes"}
@@ -634,8 +695,12 @@ def to_read_headers():
 def book_out(b, for_excel=True):
     r = to_int(b.get("rating"), 1, 10)
     out = []
+    fmts = {f["id"]: f for f in load_settings()["formats"]}
     for key, _, _ in EXPORT_COLS:
-        if key == "stars":
+        if key == "type":
+            f = fmts.get(cell_text(b.get("type")) or "BOOK")
+            out.append(format_name(f, lang() == "en") if f else cell_text(b.get("type")))
+        elif key == "stars":
             out.append("*" * r if r else "")
         elif key in ("rating", "year", "pub_year"):
             v = to_int(b.get(key)) if cell_text(b.get(key)) else None
@@ -864,11 +929,95 @@ def prune(folder, prefix, keep):
             pass
 
 
+# A backup is a normal Excel file (sheets Libros, Top, Por leer, Leyenda) plus two hidden sheets with every column of the
+# CSV files exactly as they are (ids, covers, shelves…), so restoring it gives back the library as it was.
+BACKUP_NAME = re.compile(r"libros-backup-\d{4}-\d{2}-\d{2}_\d{6}\.xlsx")
+RAW_SHEETS = {"books": "_books", "to_read": "_to_read"}
+
+
+def add_raw_sheets(wb):
+    for key, sheet in RAW_SHEETS.items():
+        ws = wb.create_sheet(sheet)
+        cols = FILES[key][1]
+        ws.append(cols)
+        for i, r in enumerate(read_csv(key), start=2):
+            for j, c in enumerate(cols, start=1):
+                v = r.get(c) or ""
+                cell = ws.cell(row=i, column=j, value=v)
+                if isinstance(v, str) and v[:1] in ("=", "+", "-", "@"):
+                    cell.data_type = "s"   # text, never a formula
+        ws.sheet_state = "hidden"
+
+
+def backup_list():
+    out = []
+    if os.path.isdir(XLSX_BACKUP_DIR):
+        for f in sorted(os.listdir(XLSX_BACKUP_DIR), reverse=True):
+            if BACKUP_NAME.fullmatch(f):
+                m = re.match(r"libros-backup-(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})", f)
+                out.append({"name": f, "date": f"{m.group(1)} {m.group(2)}:{m.group(3)}",
+                            "size": os.path.getsize(os.path.join(XLSX_BACKUP_DIR, f))})
+    return out
+
+
+def read_backup(name=None, data=None):
+    """(books, to_read, full) from a backup in backups/ (by file name) or from an uploaded .xlsx.
+    full = it has the hidden raw sheets (everything comes back); otherwise the visible sheets are read like an import."""
+    if name is not None:
+        if not isinstance(name, str) or not BACKUP_NAME.fullmatch(name):
+            raise ValueError("Copia desconocida")
+        path = os.path.join(XLSX_BACKUP_DIR, name)
+        if not os.path.isfile(path):
+            raise ValueError("Esa copia ya no existe")
+        with open(path, "rb") as f:
+            data = f.read()
+    from openpyxl import load_workbook
+    try:
+        wb = load_workbook(io.BytesIO(data or b""), data_only=True, read_only=True)
+    except Exception:
+        raise ValueError("No es un archivo de Excel válido")
+    if all(sh in wb.sheetnames for sh in RAW_SHEETS.values()):
+        res = {}
+        for key, sheet in RAW_SHEETS.items():
+            rows = [[cell_text(v) for v in r] for r in wb[sheet].iter_rows(values_only=True)]
+            head = rows[0] if rows else []
+            cols = FILES[key][1]
+            res[key] = [{c: (r[head.index(c)] if c in head and head.index(c) < len(r) else "") for c in cols}
+                        for r in rows[1:] if any(r)]
+        return res["books"], res["to_read"], True
+    # older backups and other exports: the "Top" sheet repeats books, so it is left out and duplicates dropped
+    parse_sheets.source = ""
+    sheets = [(ws.title, [list(r) for r in ws.iter_rows(values_only=True)]) for ws in wb.worksheets if ws.title != "Top"]
+    books, to_read, _ = parse_sheets(sheets)
+    seen, uniq = set(), []
+    for b in books:
+        k = norm_key(b.get("title", ""), b.get("author", ""))
+        if k not in seen:
+            seen.add(k)
+            uniq.append(dict(b, id=""))
+    today = datetime.now().strftime("%Y-%m-%d")
+    return uniq, [dict(t, id="", added=t.get("added") or today) for t in to_read], False
+
+
+def backup_preview(books, to_read, full):
+    cur_b, cur_t = read_csv("books"), read_csv("to_read")
+    keys = {norm_key(b.get("title", ""), b.get("author", "")) for b in books}
+    have = {norm_key(b["title"], b["author"]) for b in cur_b}
+    lost = [b["title"] for b in cur_b if norm_key(b["title"], b["author"]) not in keys]
+    return {"books": len(books), "to_read": len(to_read), "full": full, "current_books": len(cur_b),
+            "current_to_read": len(cur_t), "lost": len(lost), "lost_titles": lost[:6], "gained": len(keys - have)}
+
+
 def make_backup():
     """Excel backup in backups/ + a copy in every backup folder. Returns (path, copied_to, failed)."""
     os.makedirs(XLSX_BACKUP_DIR, exist_ok=True)
     path = os.path.join(XLSX_BACKUP_DIR, f"libros-backup-{datetime.now():%Y-%m-%d_%H%M%S}.xlsx")
-    make_workbook().save(path)
+    if os.path.exists(path):  # two backups in the same second (e.g. the safety copy right before a restore)
+        time.sleep(1.05)
+        path = os.path.join(XLSX_BACKUP_DIR, f"libros-backup-{datetime.now():%Y-%m-%d_%H%M%S}.xlsx")
+    wb = make_workbook()
+    add_raw_sheets(wb)
+    wb.save(path)
     prune(XLSX_BACKUP_DIR, "libros-backup-", XLSX_BACKUP_KEEP)
     copied, failed = [], []
     for folder in backup_folders():
@@ -988,10 +1137,13 @@ def pick_isbn(isbns, lang=""):
 
 
 def ol_doc(d):
-    return {"title": d.get("title", ""), "author": " y ".join((d.get("author_name") or [])[:2]),
-            "pub_year": d.get("first_publish_year") or "", "isbn": pick_isbn(d.get("isbn")),
-            "cover": d.get("cover_i") or "", "pages": d.get("number_of_pages_median") or "",
-            "key": d.get("key", "")}
+    """One Open Library result, reduced to plain, checked values (text, numbers): nothing else reaches the page."""
+    names = [cell_text(a)[:120] for a in (d.get("author_name") or [])[:2] if isinstance(a, str)]
+    key = cell_text(d.get("key"))
+    return {"title": cell_text(d.get("title"))[:300], "author": " y ".join(names),
+            "pub_year": to_int(d.get("first_publish_year"), -3000, 3000) or "", "isbn": pick_isbn(d.get("isbn") if isinstance(d.get("isbn"), list) else []),
+            "cover": to_int(d.get("cover_i"), 1) or "", "pages": to_int(d.get("number_of_pages_median"), 1, 100000) or "",
+            "key": key if re.fullmatch(r"/works/OL\d+W", key) else ""}
 
 
 def ol_lookup(q, limit=8):
@@ -1167,8 +1319,8 @@ def cover_path(cover_id, size):
         req = Request(f"https://covers.openlibrary.org/b/id/{cid}-{size}.jpg?default=false",
                       headers={"User-Agent": f"LibrosLeidos/{VERSION}"})
         with urlopen(req, timeout=20) as r:
-            data = r.read()
-        if len(data) < 200:
+            data = read_limited(r, 5 * 1024 * 1024)
+        if len(data) < 200 or image_type(data) is None:  # only real images are kept
             return None
         with open(path + ".tmp", "wb") as f:
             f.write(data)
@@ -1233,10 +1385,12 @@ def hc_http(url, data=None, headers=None, form=False):
             h["Content-Type"] = "application/json"
     try:
         with urlopen(Request(url, data=body, headers=h), timeout=40) as r:
-            return r.status, json.loads(r.read() or b"{}")
+            res = json.loads(read_limited(r) or b"{}")
+            return r.status, res if isinstance(res, dict) else {}
     except HTTPError as e:
         try:
-            return e.code, json.loads(e.read() or b"{}")
+            res = json.loads(read_limited(e) or b"{}")
+            return e.code, res if isinstance(res, dict) else {}
         except ValueError:
             return e.code, {}
 
@@ -1254,12 +1408,15 @@ def hc_login_url(port):
         "state": state, "code_challenge": challenge, "code_challenge_method": "S256", "scope": HC_SCOPES})
 
 
+from html import escape as html_escape
+
+
 def hc_callback(query, port):
     """Returns (ok, message) after the user comes back from hardcover.app."""
     from urllib.parse import parse_qs
     q = {k: v[0] for k, v in parse_qs(query).items()}
     if q.get("error"):
-        return False, f"Hardcover no ha dado permiso ({q.get('error_description') or q['error']})."
+        return False, f"Hardcover no ha dado permiso ({(q.get('error_description') or q['error'])[:200]})."
     verifier = hc_pending.pop(q.get("state", ""), None)
     if not q.get("code") or not verifier:
         return False, "La respuesta no coincide con la petición. Vuelve a pulsar «Conectar con Hardcover»."
@@ -1482,20 +1639,59 @@ def show_in_explorer(path):
 
 
 # ---------- HTTP ----------
+MAX_BODY = 80 * 1024 * 1024        # biggest request accepted (an Excel to import, a cover image), in bytes
+MAX_DOWNLOAD = 10 * 1024 * 1024    # biggest answer read from Open Library / Hardcover
+# The page only loads its own files: no outside scripts, styles, fonts or connections, and no other site can frame it.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
+def read_limited(resp, limit=MAX_DOWNLOAD):
+    """Read an HTTP answer, refusing anything bigger than `limit` (a broken or hostile server cannot fill the memory)."""
+    data = resp.read(limit + 1)
+    if len(data) > limit:
+        raise OSError("respuesta demasiado grande")
+    return data
+
+
 class Handler(BaseHTTPRequestHandler):
+    server_version = "LibrosLeidos"
+    sys_version = ""
+
     def log_message(self, fmt, *args):
         pass
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        super().end_headers()
 
     def send(self, code, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", ctype + "; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        if ctype == "text/html":
+            self.send_header("Content-Security-Policy", CSP)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
+    def host_ok(self):
+        """Only answer requests addressed to this computer's own address. This blocks "DNS rebinding", where a web page
+        makes its own domain point at 127.0.0.1 to read the app's data."""
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host in (f"127.0.0.1:{PORT}", f"localhost:{PORT}"):
+            return True
+        self.send(403, {"error": "forbidden"})
+        return False
+
     def do_GET(self):
+        if not self.host_ok():
+            return
         if self.path in ("/", "/index.html"):
             with open(os.path.join(APP_DIR, "index.html"), "rb") as f:
                 return self.send(200, f.read(), "text/html")
@@ -1512,6 +1708,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/icon.ico":
             with open(os.path.join(APP_DIR, "icon.ico"), "rb") as f:
                 return self.send(200, f.read(), "image/x-icon")
+        if self.path == "/api/backups":
+            return self.send(200, {"backups": backup_list()})
         if self.path == "/api/ping":
             global last_ping
             last_ping = time.time()
@@ -1534,6 +1732,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, dict(ol_job))
         if self.path.startswith("/hardcover/callback"):
             ok, msg = hc_callback(self.path.partition("?")[2], PORT)
+            msg = html_escape(msg)
             page = (f"<!doctype html><meta charset='utf-8'><title>Libros Leídos · Hardcover</title>"
                     f"<body style='font:16px system-ui;background:#121211;color:#f0efec;display:grid;place-items:center;height:90vh'>"
                     f"<div style='max-width:460px;text-align:center'><div style='font-size:40px'>{'✅' if ok else '⚠️'}</div>"
@@ -1557,12 +1756,24 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
+        if not self.host_ok():
+            return
+        # Only the app's own page may change anything: another web page open in the browser cannot.
         origin = self.headers.get("Origin", "")
         if origin and origin not in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"):
             return self.send(403, {"error": "forbidden"})
+        if self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+            return self.send(403, {"error": "forbidden"})
+        # JSON only: a plain HTML form on another site cannot send this type without the browser asking us first
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            return self.send(415, {"error": "Se esperaba JSON"})
         try:
             length = int(self.headers.get("Content-Length", 0))
+            if length < 0 or length > MAX_BODY:
+                return self.send(413, {"error": "Archivo demasiado grande (máximo 80 MB)."})
             body = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError
         except (ValueError, json.JSONDecodeError):
             return self.send(400, {"error": "JSON incorrecto"})
         try:
@@ -1580,7 +1791,8 @@ class Handler(BaseHTTPRequestHandler):
             with save_lock:
                 rows = clean(key, body["rows"])
                 write_csv(key, rows)
-            return self.send(200, {"ok": True, "rows": rows})
+            # send the rows back exactly as they read from the CSV (all text), so the page sees the same types as after a reload
+            return self.send(200, {"ok": True, "rows": [{k: "" if v is None else str(v) for k, v in r.items()} for r in rows]})
         if self.path == "/api/import/preview":
             try:
                 data = base64.b64decode(body.get("data") or "")
@@ -1602,6 +1814,24 @@ class Handler(BaseHTTPRequestHandler):
             if not body.get("quiet"):
                 show_in_explorer(path)
             return self.send(200, {"message": f"Guardado en exports\\{os.path.basename(path)}", "path": path})
+        if self.path in ("/api/backups/preview", "/api/backups/restore"):
+            try:
+                if body.get("name") is not None:
+                    books, to_read, full = read_backup(name=body.get("name"))
+                else:
+                    books, to_read, full = read_backup(data=base64.b64decode(body.get("data") or ""))
+            except ValueError as e:
+                return self.send(400, {"error": str(e)})
+            if not books and not to_read:
+                return self.send(400, {"error": "La copia está vacía: no tiene ninguna obra"})
+            if self.path.endswith("/preview"):
+                return self.send(200, backup_preview(books, to_read, full))
+            with save_lock:
+                safety, _, _ = make_backup()   # the current state is kept, so a restore can be undone
+                write_csv("books", clean("books", books))
+                write_csv("to_read", clean("to_read", to_read))
+            return self.send(200, {"ok": True, "safety": os.path.basename(safety), "books": len(books),
+                                   "last_backup": last_backup()})
         if self.path == "/api/backup":
             path, copied, failed = make_backup()
             if not body.get("quiet"):
@@ -1619,7 +1849,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {"error": str(e)})
         if self.path == "/api/lookup":
             try:
-                return self.send(200, {"results": ol_lookup(body.get("q", ""))})
+                return self.send(200, {"results": ol_lookup(cell_text(body.get("q"))[:200])})
             except OSError as e:
                 return self.send(502, {"error": f"No se pudo buscar en Open Library (¿hay internet?): {e}"})
         if self.path == "/api/ol/enrich":
@@ -1718,11 +1948,51 @@ class Handler(BaseHTTPRequestHandler):
                     s["max_stars"] = new
                     save_settings(s)
                     write_csv("books", clean("books", books))  # also caps ratings above the new maximum
+            if isinstance(body.get("goals"), dict):
+                # reading goal per year: {"2027": 20}; 0 or empty removes it
+                goals = dict(s.get("goals") or {})
+                for y, n in list(body["goals"].items())[:50]:
+                    if not re.fullmatch(r"(19|20)\d\d", str(y)):
+                        continue
+                    n = to_int(n, 0, 9999)
+                    if n:
+                        goals[str(y)] = n
+                    else:
+                        goals.pop(str(y), None)
+                s["goals"] = goals
+            if isinstance(body.get("card_order"), dict):
+                # order of the cards of Resumen / Estadísticas, chosen with "Personalizar"
+                order = {}
+                for tab in ("overview", "stats"):
+                    ids = body["card_order"].get(tab)
+                    if isinstance(ids, list):
+                        order[tab] = [c for c in ids if isinstance(c, str) and re.fullmatch(r"[a-z0-9-]{1,40}", c)][:40]
+                s["card_order"] = order
+            if isinstance(body.get("card_wide"), list):
+                s["card_wide"] = [c for c in body["card_wide"] if isinstance(c, str) and re.fullmatch(r"[a-z0-9-]{1,40}", c)][:40]
             if isinstance(body.get("hidden_cards"), list):
                 s["hidden_cards"] = [c for c in body["hidden_cards"] if isinstance(c, str) and re.fullmatch(r"[a-z0-9-]{1,40}", c)][:60]
             if isinstance(body.get("filters"), list):
                 allowed = ("q", "year", "decade", "from", "to", "author", "stars", "form", "genre", "lang", "type", "notes")
                 s["filters"] = [f for f in allowed if f in body["filters"]]
+            if isinstance(body.get("formats"), list):
+                fmts, seen = [], set()
+                for f in body["formats"]:
+                    if not isinstance(f, dict):
+                        continue
+                    fid = re.sub(r"[^A-Z0-9_]", "", cell_text(f.get("id")).upper())[:30]
+                    name = cell_text(f.get("name")).strip()[:40]
+                    if not fid:
+                        fid = new_format_id(name, fmts)
+                    if fid in seen or (not name and fid not in FORMAT_DEFAULT_NAMES):
+                        continue
+                    seen.add(fid)
+                    fmts.append({"id": fid, "name": name})
+                used = {b["type"] for b in read_csv("books")}
+                for f in s["formats"]:  # a format still used by some book is never dropped
+                    if f["id"] not in seen and (f["id"] in used or f["id"] == "BOOK"):
+                        fmts.append(f)
+                s["formats"] = fmts
             if isinstance(body.get("backup_folders"), list):
                 seen, folders = set(), []
                 for p in body["backup_folders"]:
